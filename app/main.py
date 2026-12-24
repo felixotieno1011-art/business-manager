@@ -1,0 +1,107 @@
+import time
+from typing import Literal
+from fastapi import Depends, FastAPI, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+from .db import Base, RefreshToken, User, engine, get_db
+from .security import (boss_only, check_password, current_user, digest,
+                       issue_tokens, now, ph, revoke)
+
+Base.metadata.create_all(engine)
+app = FastAPI(title="Business Manager")
+failures = {}
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+class Login(Strict):
+    username: str = Field(max_length=20)
+    password: str = Field(max_length=128)
+
+class Refresh(Strict):
+    refresh_token: str = Field(max_length=200)
+
+class Staff(Strict):
+    username: str = Field(pattern=r"^[A-Za-z0-9_]{3,20}$")
+    password: str = Field(min_length=12, max_length=128)
+    role: Literal["manager", "seller"]
+
+def public(u):
+    return {"id": u.id, "username": u.username, "role": u.role, "is_active": u.is_active}
+
+@app.post("/auth/login")
+def login(body: Login, request: Request, db=Depends(get_db)):
+    name = body.username.lower()
+    key = (name, request.client.host)
+    count, since = failures.get(key, (0, time.time()))
+    if time.time() - since > 300:
+        count, since = 0, time.time()
+    if count >= 5:
+        raise HTTPException(429, "Too many attempts. Wait 5 minutes.")
+    user = db.scalar(select(User).where(User.username == name))
+    ok = check_password(body.password, user.password_hash if user else None)
+    if not ok or not user.is_active:
+        failures[key] = (count + 1, since)
+        raise HTTPException(401, "Wrong username or password")
+    failures.pop(key, None)
+    return issue_tokens(db, user)
+
+@app.post("/auth/refresh")
+def refresh(body: Refresh, db=Depends(get_db)):
+    token = db.get(RefreshToken, digest(body.refresh_token))
+    if not token or token.expires_at < now():
+        raise HTTPException(401, "Please log in")
+    used = db.execute(update(RefreshToken).where(
+        RefreshToken.token_hash == token.token_hash,
+        RefreshToken.revoked.is_(False)).values(revoked=True))
+    if used.rowcount != 1:  # reused token: end that session
+        revoke(db, RefreshToken.family_id == token.family_id)
+        raise HTTPException(401, "Please log in")
+    user = db.get(User, token.user_id)
+    if not user.is_active:
+        db.commit()
+        raise HTTPException(401, "Please log in")
+    return issue_tokens(db, user, token.family_id)
+
+@app.post("/auth/logout", status_code=204)
+def logout(body: Refresh, db=Depends(get_db)):
+    token = db.get(RefreshToken, digest(body.refresh_token))
+    if token:
+        revoke(db, RefreshToken.family_id == token.family_id)
+
+@app.get("/me")
+def me(user=Depends(current_user)):
+    return public(user)
+
+@app.get("/staff")
+def list_staff(boss=Depends(boss_only), db=Depends(get_db)):
+    return [public(u) for u in db.scalars(select(User))]
+
+@app.post("/staff", status_code=201)
+def add_staff(body: Staff, boss=Depends(boss_only), db=Depends(get_db)):
+    user = User(username=body.username.lower(), role=body.role,
+                password_hash=ph.hash(body.password))
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        raise HTTPException(409, "Username already taken")
+    return public(user)
+
+@app.post("/staff/{user_id}/deactivate")
+def deactivate(user_id: str, boss=Depends(boss_only), db=Depends(get_db)):
+    user = db.get(User, user_id)
+    if not user or user.role == "boss":
+        raise HTTPException(404, "Staff member not found")
+    user.is_active = False
+    revoke(db, RefreshToken.user_id == user.id)
+    return public(user)
+
+from .shops import router as shops_router
+app.include_router(shops_router)
+Base.metadata.create_all(engine)
+
+from .sales import router as sales_router
+app.include_router(sales_router)
+Base.metadata.create_all(engine)
