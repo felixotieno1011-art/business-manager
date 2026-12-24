@@ -105,3 +105,7 @@ Base.metadata.create_all(engine)
 from .sales import router as sales_router
 app.include_router(sales_router)
 Base.metadata.create_all(engine)
+
+from .reports import router as reports_router
+app.include_router(reports_router)
+Base.metadata.create_all(engine)

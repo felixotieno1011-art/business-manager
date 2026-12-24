@@ -1,0 +1,145 @@
+from datetime import date, datetime, time, timedelta
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import Field
+from sqlalchemy import ForeignKey, String, func, select, update
+from sqlalchemy.orm import Mapped, mapped_column
+from .db import Base, get_db, new_id
+from .sales import Sale, SaleItem
+from .security import boss_only, current_user, now
+from .shops import Product, Stock, Strict, check_shop
+
+class Return(Base):
+    __tablename__ = "returns"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    sale_id: Mapped[str] = mapped_column(ForeignKey("sales.id"), index=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"))
+    quantity: Mapped[int]
+    reason: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    requested_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    approved_at: Mapped[datetime | None]
+
+class Expense(Base):
+    __tablename__ = "expenses"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    shop_id: Mapped[str] = mapped_column(ForeignKey("shops.id"), index=True)
+    note: Mapped[str] = mapped_column(String(200))
+    amount: Mapped[int]
+    added_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+class ReturnIn(Strict):
+    sale_id: str
+    product_id: str
+    quantity: int = Field(gt=0, le=10_000)
+    reason: str = Field(min_length=3, max_length=200)
+
+class ExpenseIn(Strict):
+    note: str = Field(min_length=3, max_length=200)
+    amount: int = Field(gt=0, le=100_000_000)
+
+class CostIn(Strict):
+    cost: int = Field(ge=0, le=100_000_000)
+
+router = APIRouter()
+
+def not_seller(user):
+    if user.role == "seller":
+        raise HTTPException(403, "Managers and boss only")
+
+def returned(db, sale_id, product_id):
+    return db.scalar(select(func.coalesce(func.sum(Return.quantity), 0)).where(
+        Return.sale_id == sale_id, Return.product_id == product_id,
+        Return.status == "approved"))
+
+@router.put("/products/{product_id}/cost")
+def set_cost(product_id: str, body: CostIn, boss=Depends(boss_only), db=Depends(get_db)):
+    product = db.get(Product, product_id)
+    if not product:
+        raise HTTPException(404, "Product not found")
+    product.cost = body.cost
+    db.commit()
+    return {"message": "Buying price saved"}
+
+@router.post("/returns", status_code=201)
+def request_return(body: ReturnIn, user=Depends(current_user), db=Depends(get_db)):
+    sale = db.get(Sale, body.sale_id)
+    if not sale or (user.role == "seller" and sale.seller_id != user.id):
+        raise HTTPException(404, "Sale not found")
+    check_shop(db, user, sale.shop_id)
+    item = db.get(SaleItem, (body.sale_id, body.product_id))
+    if not item or body.quantity > item.quantity - returned(db, sale.id, item.product_id):
+        raise HTTPException(400, "More than was sold")
+    r = Return(**body.model_dump(), requested_by=user.id)
+    db.add(r)
+    db.commit()
+    return {"id": r.id, "status": r.status}
+
+@router.get("/shops/{shop_id}/returns")
+def list_returns(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
+    not_seller(user)
+    check_shop(db, user, shop_id)
+    q = select(Return).join(Sale, Sale.id == Return.sale_id).where(Sale.shop_id == shop_id)
+    return [{"id": r.id, "sale_id": r.sale_id, "product_id": r.product_id,
+             "quantity": r.quantity, "reason": r.reason, "status": r.status}
+            for r in db.scalars(q)]
+
+@router.post("/returns/{return_id}/approve")
+def approve(return_id: str, user=Depends(current_user), db=Depends(get_db)):
+    not_seller(user)
+    r = db.get(Return, return_id)
+    if not r:
+        raise HTTPException(404, "Return not found")
+    sale = db.get(Sale, r.sale_id)
+    check_shop(db, user, sale.shop_id)
+    done = db.execute(update(Return).where(Return.id == r.id, Return.status == "pending")
+                      .values(status="approved", approved_by=user.id, approved_at=now()))
+    if done.rowcount != 1:
+        raise HTTPException(409, "Already approved")
+    item = db.get(SaleItem, (r.sale_id, r.product_id))
+    if returned(db, r.sale_id, r.product_id) > item.quantity:
+        raise HTTPException(400, "More than was sold")
+    db.execute(update(Stock).where(
+        Stock.shop_id == sale.shop_id, Stock.product_id == r.product_id
+    ).values(quantity=Stock.quantity + r.quantity))
+    db.commit()
+    return {"message": "Return approved"}
+
+@router.post("/shops/{shop_id}/expenses", status_code=201)
+def add_expense(shop_id: str, body: ExpenseIn, user=Depends(current_user), db=Depends(get_db)):
+    not_seller(user)
+    check_shop(db, user, shop_id)
+    db.add(Expense(shop_id=shop_id, note=body.note, amount=body.amount, added_by=user.id))
+    db.commit()
+    return {"message": "Expense saved"}
+
+@router.get("/shops/{shop_id}/report")
+def report(shop_id: str, day: date | None = None,
+           user=Depends(current_user), db=Depends(get_db)):
+    not_seller(user)
+    check_shop(db, user, shop_id)
+    kenya = timedelta(hours=3)
+    day = day or (now() + kenya).date()
+    start = datetime.combine(day, time.min) - kenya
+    end = start + timedelta(days=1)
+
+    sold = db.execute(select(Sale.payment, SaleItem).join(SaleItem, SaleItem.sale_id == Sale.id)
+                      .where(Sale.shop_id == shop_id, Sale.created_at >= start,
+                             Sale.created_at < end)).all()
+    back = db.execute(select(Return.quantity, SaleItem)
+                      .join(Sale, Sale.id == Return.sale_id)
+                      .join(SaleItem, (SaleItem.sale_id == Return.sale_id)
+                            & (SaleItem.product_id == Return.product_id))
+                      .where(Sale.shop_id == shop_id, Return.status == "approved",
+                             Return.approved_at >= start, Return.approved_at < end)).all()
+    cash = sum(i.price * i.quantity for pay, i in sold if pay == "cash")
+    mpesa = sum(i.price * i.quantity for pay, i in sold if pay == "mpesa")
+    refunds = sum(i.price * n for n, i in back)
+    cost = sum(i.cost * i.quantity for _, i in sold) - sum(i.cost * n for n, i in back)
+    expenses = db.scalar(select(func.coalesce(func.sum(Expense.amount), 0)).where(
+        Expense.shop_id == shop_id, Expense.created_at >= start, Expense.created_at < end))
+    return {"date": str(day), "cash": cash, "mpesa": mpesa, "refunds": refunds,
+            "net_sales": cash + mpesa - refunds, "cost_of_goods": cost,
+            "expenses": expenses, "profit": cash + mpesa - refunds - cost - expenses,
+            "items_without_cost": sum(1 for _, i in sold if i.cost == 0)}

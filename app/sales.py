@@ -26,6 +26,7 @@ class SaleItem(Base):
     product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), primary_key=True)
     quantity: Mapped[int]
     price: Mapped[int]  # price at the time of sale
+    cost: Mapped[int] = mapped_column(default=0)
 
 class Line(Strict):
     product_id: str
@@ -72,7 +73,7 @@ def sell(body: SaleIn, user=Depends(current_user), db=Depends(get_db)):
         if done.rowcount != 1:
             raise HTTPException(400, f"Not enough stock: {product.name}")
         lines.append(SaleItem(sale_id=sale.id, product_id=product_id,
-                              quantity=qty, price=product.price))
+                              quantity=qty, price=product.price, cost=product.cost))
         sale.total += product.price * qty
     try:
         db.add(sale)

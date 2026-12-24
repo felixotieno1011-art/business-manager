@@ -16,6 +16,7 @@ class Product(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     name: Mapped[str] = mapped_column(String(80), unique=True)
     price: Mapped[int]  # whole shillings
+    cost: Mapped[int] = mapped_column(default=0)
 
 class Member(Base):
     __tablename__ = "shop_members"
@@ -37,6 +38,7 @@ class ShopIn(Strict):
 class ProductIn(Strict):
     name: str = Field(min_length=2, max_length=80)
     price: int = Field(gt=0, le=100_000_000)
+    cost: int = Field(0, ge=0, le=100_000_000)
 
 class StockIn(Strict):
     product_id: str
@@ -84,7 +86,7 @@ def assign(shop_id: str, user_id: str, boss=Depends(boss_only), db=Depends(get_d
 
 @router.post("/products", status_code=201)
 def add_product(body: ProductIn, boss=Depends(boss_only), db=Depends(get_db)):
-    p = save(db, Product(name=body.name.strip(), price=body.price))
+    p = save(db, Product(name=body.name.strip(), price=body.price, cost=body.cost))
     return {"id": p.id, "name": p.name, "price": p.price}
 
 @router.get("/products")
