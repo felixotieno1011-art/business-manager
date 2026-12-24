@@ -6,7 +6,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
 import pytest
 from fastapi.testclient import TestClient
 from app.db import Base, SessionLocal, User, engine
-from app.main import app, failures
+from app.main import app
 from app.security import ph
 
 PW = "test-password-123"
@@ -15,7 +15,6 @@ PW = "test-password-123"
 def client():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
-    failures.clear()
     with SessionLocal() as db:
         db.add(User(username="boss", password_hash=ph.hash(PW), role="boss"))
         db.commit()

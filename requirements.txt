@@ -4,3 +4,4 @@ sqlalchemy
 pydantic-settings
 pyjwt
 argon2-cffi
+cryptography

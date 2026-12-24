@@ -4,13 +4,14 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
+from .two_factor import (clear_fails, locked, record_fail, second_step,
+                         router as two_factor_router)
 from .db import Base, RefreshToken, User, engine, get_db
 from .security import (boss_only, check_password, current_user, digest,
                        issue_tokens, now, ph, revoke)
 
 Base.metadata.create_all(engine)
 app = FastAPI(title="Business Manager")
-failures = {}
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -18,6 +19,7 @@ class Strict(BaseModel):
 class Login(Strict):
     username: str = Field(max_length=20)
     password: str = Field(max_length=128)
+    code: str | None = Field(None, max_length=6)
 
 class Refresh(Strict):
     refresh_token: str = Field(max_length=200)
@@ -33,18 +35,21 @@ def public(u):
 @app.post("/auth/login")
 def login(body: Login, request: Request, db=Depends(get_db)):
     name = body.username.lower()
-    key = (name, request.client.host)
-    count, since = failures.get(key, (0, time.time()))
-    if time.time() - since > 300:
-        count, since = 0, time.time()
-    if count >= 5:
+    keys = {f"p:{name}:{request.client.host}": 5, f"u:{name}": 20}
+    if any(locked(db, key, limit) for key, limit in keys.items()):
         raise HTTPException(429, "Too many attempts. Wait 5 minutes.")
     user = db.scalar(select(User).where(User.username == name))
     ok = check_password(body.password, user.password_hash if user else None)
     if not ok or not user.is_active:
-        failures[key] = (count + 1, since)
+        for key in keys:
+            record_fail(db, key)
         raise HTTPException(401, "Wrong username or password")
-    failures.pop(key, None)
+    if not second_step(db, user, body.code):
+        if body.code:
+            for key in keys:
+                record_fail(db, key)
+        raise HTTPException(401, "Enter a new authenticator code")
+    clear_fails(db, *keys)
     return issue_tokens(db, user)
 
 @app.post("/auth/refresh")
@@ -159,3 +164,5 @@ Base.metadata.create_all(engine)
 from .people import router as people_router
 app.include_router(people_router)
 Base.metadata.create_all(engine)
+
+app.include_router(two_factor_router)
