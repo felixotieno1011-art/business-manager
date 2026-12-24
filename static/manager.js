@@ -5,6 +5,17 @@ async function showManager() {
       ["report", "cash", "returns", "stock"].map(x => api(`${base}/${x}`)));
     $("mgr").hidden = $("nav").hidden = false;
     document.querySelectorAll("#nav [data-go]").forEach(b => b.hidden = true);
+    const [low, sales] = await Promise.all(["low-stock", "sales"].map(x => api(`${base}/${x}`)));
+    const hour = new Date().getHours();
+    $("greet").textContent = hour < 12 ? "Good morning," : hour < 17 ? "Good afternoon," : "Good evening,";
+    $("mgrName").textContent = $("user").value.trim();
+    $("sSales").textContent = "KES " + r.net_sales;
+    $("sProducts").textContent = stock.length;
+    $("sLow").textContent = low.length;
+    $("sReturns").textContent = returns.filter(x => x.status === "pending").length;
+    $("mgrSales").replaceChildren(...sales.map(x => row(
+      `${x.id.slice(0, 8).toUpperCase()} · KES ${x.total} · ${x.payment} · ${new Date(x.created_at).toLocaleString()}`)));
+    $("mgrHome").hidden = false;
     $("mgrShop").textContent = "👔 " + shop.name;
     $("report").replaceChildren(...[["Net sales", r.net_sales], ["Cash sales", r.cash],
       ["M-Pesa", r.mpesa], ["Refunds", r.refunds], ["Expenses", r.expenses],
@@ -63,3 +74,11 @@ $("trBtn").onclick = async () => {
   } catch (e) { $("msg").textContent = e.message; }
   $("trBtn").disabled = false;
 };
+
+function openPanel(name) {
+  $("msg").textContent = "";
+  document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
+}
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openPanel(b.dataset.open));
+$("mgrHome").onclick = async () => { openPanel("home"); await showManager(); };
+$("mgrTheme").onclick = () => document.body.classList.toggle("dark");
