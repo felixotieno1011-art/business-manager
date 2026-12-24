@@ -19,6 +19,7 @@ class Return(Base):
     requested_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     approved_at: Mapped[datetime | None]
+    damaged: Mapped[bool] = mapped_column(default=False)
 
 class Expense(Base):
     __tablename__ = "expenses"
@@ -86,7 +87,7 @@ def list_returns(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
             for r in db.scalars(q)]
 
 @router.post("/returns/{return_id}/approve")
-def approve(return_id: str, user=Depends(current_user), db=Depends(get_db)):
+def approve(return_id: str, damaged: bool = False, user=Depends(current_user), db=Depends(get_db)):
     not_seller(user)
     r = db.get(Return, return_id)
     if not r:
@@ -94,7 +95,7 @@ def approve(return_id: str, user=Depends(current_user), db=Depends(get_db)):
     sale = db.get(Sale, r.sale_id)
     check_shop(db, user, sale.shop_id)
     done = db.execute(update(Return).where(Return.id == r.id, Return.status == "pending")
-                      .values(status="approved", approved_by=user.id, approved_at=now()))
+                      .values(status="approved", approved_by=user.id, approved_at=now(), damaged=damaged))
     if done.rowcount != 1:
         raise HTTPException(409, "Already approved")
     item = db.get(SaleItem, (r.sale_id, r.product_id))
@@ -102,7 +103,7 @@ def approve(return_id: str, user=Depends(current_user), db=Depends(get_db)):
         raise HTTPException(400, "More than was sold")
     db.execute(update(Stock).where(
         Stock.shop_id == sale.shop_id, Stock.product_id == r.product_id
-    ).values(quantity=Stock.quantity + r.quantity))
+    ).values(quantity=Stock.quantity + (0 if damaged else r.quantity)))
     db.commit()
     return {"message": "Return approved"}
 
@@ -127,7 +128,7 @@ def report(shop_id: str, day: date | None = None,
     sold = db.execute(select(Sale.payment, SaleItem).join(SaleItem, SaleItem.sale_id == Sale.id)
                       .where(Sale.shop_id == shop_id, Sale.created_at >= start,
                              Sale.created_at < end)).all()
-    back = db.execute(select(Return.quantity, SaleItem)
+    back = db.execute(select(Return, SaleItem)
                       .join(Sale, Sale.id == Return.sale_id)
                       .join(SaleItem, (SaleItem.sale_id == Return.sale_id)
                             & (SaleItem.product_id == Return.product_id))
@@ -135,8 +136,8 @@ def report(shop_id: str, day: date | None = None,
                              Return.approved_at >= start, Return.approved_at < end)).all()
     cash = sum(i.price * i.quantity for pay, i in sold if pay == "cash")
     mpesa = sum(i.price * i.quantity for pay, i in sold if pay == "mpesa")
-    refunds = sum(i.price * n for n, i in back)
-    cost = sum(i.cost * i.quantity for _, i in sold) - sum(i.cost * n for n, i in back)
+    refunds = sum(i.price * r.quantity for r, i in back)
+    cost = sum(i.cost * i.quantity for _, i in sold) - sum(i.cost * r.quantity for r, i in back if not r.damaged)
     expenses = db.scalar(select(func.coalesce(func.sum(Expense.amount), 0)).where(
         Expense.shop_id == shop_id, Expense.created_at >= start, Expense.created_at < end))
     return {"date": str(day), "cash": cash, "mpesa": mpesa, "refunds": refunds,

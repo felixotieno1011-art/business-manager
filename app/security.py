@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request, Request, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select, update
 from .db import RefreshToken, User, get_db, new_id, settings
@@ -39,7 +39,7 @@ def revoke(db, *where):
     db.execute(update(RefreshToken).where(*where).values(revoked=True))
     db.commit()
 
-def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer),
+def current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer),
                  db=Depends(get_db)):
     error = HTTPException(401, "Please log in")
     if not creds:
@@ -53,6 +53,7 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer),
         RefreshToken.family_id == data["sid"], RefreshToken.revoked.is_(False)).limit(1))
     if not user or not user.is_active or not live:
         raise error
+    request.state.user_id = user.id
     return user
 
 def boss_only(user: User = Depends(current_user)):

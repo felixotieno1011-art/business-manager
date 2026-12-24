@@ -109,3 +109,22 @@ Base.metadata.create_all(engine)
 from .reports import router as reports_router
 app.include_router(reports_router)
 Base.metadata.create_all(engine)
+
+from starlette.concurrency import run_in_threadpool
+from .db import SessionLocal
+from .extras import Activity, router as extras_router
+app.include_router(extras_router)
+Base.metadata.create_all(engine)
+
+def save_activity(user_id, action):
+    with SessionLocal() as db:
+        db.add(Activity(user_id=user_id, action=action[:200]))
+        db.commit()
+
+@app.middleware("http")
+async def log_activity(request: Request, call_next):
+    response = await call_next(request)
+    user_id = getattr(request.state, "user_id", None)
+    if user_id and request.method != "GET" and response.status_code < 400:
+        await run_in_threadpool(save_activity, user_id, f"{request.method} {request.url.path}")
+    return response
