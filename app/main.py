@@ -131,3 +131,11 @@ async def log_activity(request: Request, call_next):
 
 from .receipts import router as receipts_router
 app.include_router(receipts_router)
+
+from .catalog import router as catalog_router
+app.include_router(catalog_router)
+Base.metadata.create_all(engine)
+
+from .catalog import router as catalog_router
+app.include_router(catalog_router)
+Base.metadata.create_all(engine)
