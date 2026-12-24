@@ -128,3 +128,6 @@ async def log_activity(request: Request, call_next):
     if user_id and request.method != "GET" and response.status_code < 400:
         await run_in_threadpool(save_activity, user_id, f"{request.method} {request.url.path}")
     return response
+
+from .receipts import router as receipts_router
+app.include_router(receipts_router)

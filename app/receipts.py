@@ -1,0 +1,35 @@
+from datetime import timedelta
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
+from .db import User, get_db
+from .sales import Sale, SaleItem
+from .security import current_user
+from .shops import Member, Product, Shop
+
+router = APIRouter()
+
+def receipt(db, sale):
+    rows = db.execute(select(SaleItem, Product.name)
+                      .join(Product, Product.id == SaleItem.product_id)
+                      .where(SaleItem.sale_id == sale.id))
+    items = [{"name": name, "quantity": i.quantity, "price": i.price,
+              "amount": i.price * i.quantity} for i, name in rows]
+    return {"number": sale.id[:8].upper(), "sale_id": sale.id,
+            "shop": db.get(Shop, sale.shop_id).name,
+            "seller": db.get(User, sale.seller_id).username,
+            "date": (sale.created_at + timedelta(hours=3)).strftime("%d/%m/%Y %H:%M"),
+            "items": items, "total": sale.total, "payment": sale.payment}
+
+@router.get("/receipts")
+def search(number: str = Query(pattern="^[0-9A-Fa-f]{8}$"),
+           user=Depends(current_user), db=Depends(get_db)):
+    q = select(Sale).where(Sale.id.startswith(number.lower()))
+    if user.role == "seller":
+        q = q.where(Sale.seller_id == user.id)
+    elif user.role == "manager":
+        member = db.get(Member, user.id)
+        q = q.where(Sale.shop_id == (member.shop_id if member else ""))
+    found = [receipt(db, s) for s in db.scalars(q)]
+    if not found:
+        raise HTTPException(404, "Receipt not found")
+    return found
