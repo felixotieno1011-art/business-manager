@@ -5,6 +5,7 @@ from pydantic import Field
 from sqlalchemy import ForeignKey, String, select
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, get_db, new_id
+from .people import get_settings
 from .security import current_user, now
 from .shops import Product, Stock, Strict, check_shop
 
@@ -45,8 +46,9 @@ def not_seller(user):
         raise HTTPException(403, "Managers and boss only")
 
 @router.get("/shops/{shop_id}/low-stock")
-def low_stock(shop_id: str, limit: int = 10, user=Depends(current_user), db=Depends(get_db)):
+def low_stock(shop_id: str, limit: int | None = None, user=Depends(current_user), db=Depends(get_db)):
     check_shop(db, user, shop_id)
+    limit = get_settings(db).low_stock_limit if limit is None else limit
     rows = db.execute(select(Product.name, Stock.quantity).join(Stock, Stock.product_id == Product.id)
                       .where(Stock.shop_id == shop_id, Stock.quantity <= limit)
                       .order_by(Stock.quantity))

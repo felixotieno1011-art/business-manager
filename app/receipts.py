@@ -2,6 +2,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from .db import User, get_db
+from .people import get_settings
 from .sales import Sale, SaleItem
 from .security import current_user
 from .shops import Member, Product, Shop
@@ -14,7 +15,7 @@ def receipt(db, sale):
                       .where(SaleItem.sale_id == sale.id))
     items = [{"name": name, "quantity": i.quantity, "price": i.price,
               "amount": i.price * i.quantity} for i, name in rows]
-    return {"number": sale.id[:8].upper(), "sale_id": sale.id,
+    return {"number": sale.id[:8].upper(), "sale_id": sale.id, "business": get_settings(db).business_name,
             "shop": db.get(Shop, sale.shop_id).name,
             "seller": db.get(User, sale.seller_id).username,
             "date": (sale.created_at + timedelta(hours=3)).strftime("%d/%m/%Y %H:%M"),

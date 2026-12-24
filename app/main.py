@@ -155,3 +155,7 @@ Base.metadata.create_all(engine)
 from .notices import router as notices_router
 app.include_router(notices_router)
 Base.metadata.create_all(engine)
+
+from .people import router as people_router
+app.include_router(people_router)
+Base.metadata.create_all(engine)
