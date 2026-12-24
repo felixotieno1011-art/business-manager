@@ -58,3 +58,9 @@ def test_login_lockout(client):
     for _ in range(5):
         assert client.post("/auth/login", json=bad).status_code == 401
     assert client.post("/auth/login", json={"username": "boss", "password": PW}).status_code == 429
+
+def test_no_selling_below_set_price(client, world):
+    line = {"product_id": world["item"], "quantity": 1}
+    assert sell(client, world, items=[{**line, "price": 199}]).status_code == 400
+    assert stock(client, world) == 10
+    assert sell(client, world, items=[{**line, "price": 250}]).json()["total"] == 250

@@ -31,6 +31,7 @@ class SaleItem(Base):
 class Line(Strict):
     product_id: str
     quantity: int = Field(gt=0, le=10_000)
+    price: int | None = Field(None, gt=0, le=100_000_000)
 
 class SaleIn(Strict):
     client_ref: str = Field(min_length=8, max_length=40)
@@ -63,18 +64,22 @@ def sell(body: SaleIn, user=Depends(current_user), db=Depends(get_db)):
     sale = Sale(id=new_id(), client_ref=body.client_ref, shop_id=member.shop_id,
                 seller_id=user.id, payment=body.payment, total=0)
     lines = []
+    asked = {l.product_id: l.price for l in body.items if l.price}
     for product_id, qty in wanted.items():
         product = db.get(Product, product_id)
         if not product:
             raise HTTPException(404, "Product not found")
+        price = asked.get(product_id, product.price)
+        if price < product.price:
+            raise HTTPException(400, f"{product.name} can't be sold below KES {product.price}")
         done = db.execute(update(Stock).where(
             Stock.shop_id == member.shop_id, Stock.product_id == product_id,
             Stock.quantity >= qty).values(quantity=Stock.quantity - qty))
         if done.rowcount != 1:
             raise HTTPException(400, f"Not enough stock: {product.name}")
         lines.append(SaleItem(sale_id=sale.id, product_id=product_id,
-                              quantity=qty, price=product.price, cost=product.cost))
-        sale.total += product.price * qty
+                              quantity=qty, price=price, cost=product.cost))
+        sale.total += price * qty
     try:
         db.add(sale)
         db.flush()

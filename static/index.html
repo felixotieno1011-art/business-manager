@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business Manager</title>
+<style>
+:root{--card:#fff;--text:#111827;--bg:#f3f4f6}
+.dark{--card:#1f2937;--text:#f9fafb;--bg:#111827}
+body{font-family:'Segoe UI',system-ui,sans-serif;margin:0 auto;max-width:480px;padding:16px 16px 90px;background:var(--bg);color:var(--text);min-height:100vh;box-sizing:border-box}
+input,select,button{font-size:16px;padding:13px;margin:5px 0;border-radius:12px;border:2px solid #e5e7eb;box-sizing:border-box;background:var(--card);color:var(--text)}
+input,select,.wide{width:100%}
+button{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:0;font-weight:600}
+button:disabled{opacity:.5}
+.card,.row{background:var(--card);border-radius:16px;box-shadow:0 2px 8px #0001}
+.card{padding:24px;text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin:8px 0}
+.hero{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-radius:16px;padding:20px}
+.hero b{font-size:28px;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.grid button{background:var(--card);color:var(--text);box-shadow:0 2px 8px #0001;padding:24px 8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:8px;background:var(--card);max-width:480px;margin:auto}
+nav button{flex:1}
+#msg{color:#ef4444;min-height:20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<p id="msg"></p>
+<section id="login" class="card">
+  <div style="font-size:56px">🏪</div>
+  <h2>Business Manager</h2>
+  <p>Smart POS &amp; Inventory System</p>
+  <input id="user" placeholder="Username" autocapitalize="none">
+  <input id="pass" type="password" placeholder="Password">
+  <button class="wide" id="loginBtn">Sign In</button>
+</section>
+<section id="home" hidden>
+  <div class="hero">🏪 <span id="shopName"></span><p>Today's sales</p><b id="today"></b><span id="count"></span></div>
+  <div class="grid">
+    <button data-go="pos">🛒<br>POS</button>
+    <button data-go="history">📜<br>History</button>
+    <button data-go="stock">📦<br>My Stock</button>
+    <button id="theme">🌙<br>Dark mode</button>
+  </div>
+</section>
+<section id="pos" hidden>
+  <h2>📦 Point of Sale</h2>
+  <input id="search" placeholder="🔍 Search by name">
+  <div id="products"></div>
+  <h3>🛒 Cart</h3>
+  <div id="cart"></div>
+  <h3 id="total"></h3>
+  <select id="pay"><option value="cash">💵 Cash</option><option value="mpesa">📱 M-Pesa</option></select>
+  <button class="wide" id="sellBtn">Complete sale</button>
+  <div id="receipt"></div>
+</section>
+<section id="list" hidden><h2 id="listTitle"></h2><div id="rows"></div></section>
+<nav id="nav" hidden><button data-go="home">🏠 Home</button><button data-go="pos">🛒 Sell</button><button id="out">🚪 Logout</button></nav>
+<script src="app.js"></script>
+</body>
+</html>
