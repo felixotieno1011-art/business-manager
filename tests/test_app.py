@@ -1,0 +1,60 @@
+from conftest import PW
+
+def stock(client, w):
+    return client.get(f"/shops/{w['one']}/stock", headers=w["boss"]).json()[0]["quantity"]
+
+def sell(client, w, qty=2, ref="sale-0001", **extra):
+    body = {"client_ref": ref, "payment": "cash",
+            "items": [{"product_id": w["item"], "quantity": qty}], **extra}
+    return client.post("/sales", json=body, headers=w["seller"])
+
+def test_seller_is_limited(client, world):
+    w, h = world, world["seller"]
+    assert client.get("/staff", headers=h).status_code == 403
+    assert client.post("/products", json={"name": "Salt", "price": 1}, headers=h).status_code == 403
+    assert client.post(f"/shops/{w['one']}/stock",
+                       json={"product_id": w["item"], "change": 5}, headers=h).status_code == 403
+    assert client.get(f"/shops/{w['one']}/report", headers=h).status_code == 403
+    assert client.get(f"/shops/{w['two']}/stock", headers=h).status_code == 403
+    assert client.get("/me").status_code == 401
+
+def test_sale_once_with_server_price(client, world):
+    first = sell(client, world).json()
+    assert first["total"] == 400
+    assert sell(client, world).json()["id"] == first["id"]
+    assert stock(client, world) == 8
+    assert sell(client, world, ref="sale-0002", total=1).status_code == 422
+
+def test_cannot_oversell(client, world):
+    assert sell(client, world, qty=11).status_code == 400
+    assert stock(client, world) == 10
+
+def test_returns_and_money(client, world):
+    w = world
+    sale = sell(client, w).json()
+    body = {"sale_id": sale["id"], "product_id": w["item"], "quantity": 2, "reason": "Damaged"}
+    ids = [client.post("/returns", json=body, headers=w["seller"]).json()["id"] for _ in range(2)]
+    url = f"/returns/{ids[0]}/approve"
+    assert client.post(url, headers=w["seller"]).status_code == 403
+    assert client.post(url, headers=w["manager"]).status_code == 200
+    assert client.post(url, headers=w["manager"]).status_code == 409
+    assert client.post(f"/returns/{ids[1]}/approve", headers=w["manager"]).status_code == 400
+    assert stock(client, w) == 10
+    report = client.get(f"/shops/{w['one']}/report", headers=w["boss"]).json()
+    assert (report["net_sales"], report["profit"]) == (0, 0)
+
+def test_transfer_and_cash(client, world):
+    w = world
+    url = f"/shops/{w['one']}/transfers"
+    body = {"to_shop": w["two"], "product_id": w["item"], "quantity": 3}
+    assert client.post(url, json=body, headers=w["manager"]).status_code == 201
+    assert stock(client, w) == 7
+    sell(client, w)
+    out = f"/shops/{w['one']}/cash-out"
+    assert client.post(out, json={"amount": 500, "note": "Bank"}, headers=w["manager"]).status_code == 400
+
+def test_login_lockout(client):
+    bad = {"username": "boss", "password": "wrong"}
+    for _ in range(5):
+        assert client.post("/auth/login", json=bad).status_code == 401
+    assert client.post("/auth/login", json={"username": "boss", "password": PW}).status_code == 429
