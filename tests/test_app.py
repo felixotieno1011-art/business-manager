@@ -64,3 +64,9 @@ def test_no_selling_below_set_price(client, world):
     assert sell(client, world, items=[{**line, "price": 199}]).status_code == 400
     assert stock(client, world) == 10
     assert sell(client, world, items=[{**line, "price": 250}]).json()["total"] == 250
+
+def test_transfer_targets(client, world):
+    url = f"/shops/{world['one']}/transfer-targets"
+    assert client.get(url, headers=world["seller"]).status_code == 403
+    names = [s["name"] for s in client.get(url, headers=world["manager"]).json()]
+    assert names == ["Two"]

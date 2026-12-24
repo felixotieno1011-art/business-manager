@@ -57,6 +57,14 @@ def transfer(shop_id: str, body: TransferIn, user=Depends(current_user), db=Depe
     db.commit()
     return {"message": "Stock moved"}
 
+@router.get("/shops/{shop_id}/transfer-targets")
+def targets(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
+    if user.role == "seller":
+        raise HTTPException(403, "Managers and boss only")
+    check_shop(db, user, shop_id)
+    return [{"id": s.id, "name": s.name}
+            for s in db.scalars(select(Shop).where(Shop.id != shop_id))]
+
 @router.post("/me/password")
 def change_password(body: PasswordIn, user=Depends(current_user), db=Depends(get_db)):
     if not check_password(body.current_password, user.password_hash):

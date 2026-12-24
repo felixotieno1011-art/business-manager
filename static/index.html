@@ -64,6 +64,11 @@ nav button{flex:1}
   <input id="expNote" placeholder="What was it for?">
   <input id="expAmount" type="number" placeholder="Amount (KES)">
   <button class="wide" id="expBtn">Save expense</button>
+  <h3>🔄 Transfer stock</h3>
+  <select id="trItem"></select>
+  <select id="trShop"></select>
+  <input id="trQty" type="number" min="1" placeholder="Quantity">
+  <button class="wide" id="trBtn">Move stock</button>
   <h3>📦 Stock</h3><div id="mgrStock"></div>
 </section>
 <nav id="nav" hidden><button data-go="home">🏠 Home</button><button data-go="pos">🛒 Sell</button><button id="out">🚪 Logout</button></nav>

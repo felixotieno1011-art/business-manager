@@ -18,6 +18,10 @@ async function showManager() {
         button("Damaged", () => approve(x.id, true)));
     }) : [row("No returns waiting")]));
     $("mgrStock").replaceChildren(...stock.map(i => row(`${i.name}: ${i.quantity} left`)));
+    const shops = await api(`${base}/transfer-targets`);
+    $("trItem").replaceChildren(...stock.filter(i => i.quantity > 0)
+      .map(i => new Option(`${i.name} (${i.quantity})`, i.product_id)));
+    $("trShop").replaceChildren(...shops.map(s => new Option("To " + s.name, s.id)));
   } catch (e) { $("msg").textContent = e.message; }
 }
 
@@ -39,4 +43,23 @@ $("expBtn").onclick = async () => {
     await showManager();
   } catch (e) { $("msg").textContent = e.message; }
   $("expBtn").disabled = false;
+};
+
+$("trBtn").onclick = async () => {
+  const quantity = Number($("trQty").value);
+  $("msg").textContent = "";
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    $("msg").textContent = "Enter a quantity";
+    return;
+  }
+  if (!confirm(`Move ${quantity}? ${$("trShop").selectedOptions[0]?.text || ""}`)) return;
+  $("trBtn").disabled = true;
+  try {
+    await api(`/shops/${shop.id}/transfers`,
+      {to_shop: $("trShop").value, product_id: $("trItem").value, quantity});
+    $("trQty").value = "";
+    await showManager();
+    alert("Stock moved");
+  } catch (e) { $("msg").textContent = e.message; }
+  $("trBtn").disabled = false;
 };
