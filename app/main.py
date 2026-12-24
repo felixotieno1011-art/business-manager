@@ -139,3 +139,11 @@ Base.metadata.create_all(engine)
 from .catalog import router as catalog_router
 app.include_router(catalog_router)
 Base.metadata.create_all(engine)
+
+from .alerts import router as alerts_router
+app.include_router(alerts_router)
+Base.metadata.create_all(engine)
+
+from .alerts import router as alerts_router
+app.include_router(alerts_router)
+Base.metadata.create_all(engine)
