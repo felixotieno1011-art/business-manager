@@ -56,7 +56,18 @@ nav button{flex:1}
   <div id="receipt"></div>
 </section>
 <section id="list" hidden><h2 id="listTitle"></h2><div id="rows"></div></section>
+<section id="mgr" hidden>
+  <h2 id="mgrShop"></h2>
+  <h3>📊 Today</h3><div id="report"></div>
+  <h3>↩️ Returns</h3><div id="returns"></div>
+  <h3>💸 Add expense</h3>
+  <input id="expNote" placeholder="What was it for?">
+  <input id="expAmount" type="number" placeholder="Amount (KES)">
+  <button class="wide" id="expBtn">Save expense</button>
+  <h3>📦 Stock</h3><div id="mgrStock"></div>
+</section>
 <nav id="nav" hidden><button data-go="home">🏠 Home</button><button data-go="pos">🛒 Sell</button><button id="out">🚪 Logout</button></nav>
 <script src="app.js"></script>
+<script src="manager.js"></script>
 </body>
 </html>

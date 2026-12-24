@@ -83,13 +83,14 @@ $("loginBtn").onclick = async () => {
     tokens = null;
     tokens = await api("/auth/login", {username: $("user").value.trim(), password: $("pass").value});
     $("pass").value = "";
-    if ((await api("/me")).role !== "seller") throw new Error("This screen is for sellers. Boss and manager screens come next.");
+    const me = await api("/me");
+    if (me.role === "boss") throw new Error("The boss screen comes next.");
     shop = (await api("/shops"))[0];
     if (!shop) throw new Error("You are not assigned to a shop yet");
     $("shopName").textContent = shop.name;
     $("login").hidden = true;
-    await load();
-    await show("home");
+    if (me.role === "manager") await showManager();
+    else { await load(); await show("home"); }
   } catch (e) { $("msg").textContent = e.message; }
 };
 
