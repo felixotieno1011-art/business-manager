@@ -95,3 +95,14 @@ def test_expense_approval(client, world):
     assert client.post(url, headers=world["boss"]).status_code == 200
     assert client.post(url, headers=world["boss"]).status_code == 409
     assert spent() == 30
+
+def test_edit_and_remove_product(client, world):
+    url, boss = f"/products/{world['item']}", world["boss"]
+    body = {"name": "Sugar", "price": 250}
+    assert client.put(url, json=body, headers=world["manager"]).status_code == 403
+    old = sell(client, world).json()
+    assert client.put(url, json=body, headers=boss).status_code == 200
+    assert sell(client, world).json()["total"] == old["total"] == 400
+    assert client.post(f"{url}/remove", headers=boss).status_code == 200
+    assert sell(client, world, ref="sale-0002").status_code == 404
+    assert client.get("/products", headers=boss).json() == []

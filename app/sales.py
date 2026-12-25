@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, get_db, new_id
 from .security import current_user, now
-from .shops import Member, Product, Stock, Strict, check_shop
+from .shops import Member, Product, RemovedProduct, Stock, Strict, check_shop
 
 class Sale(Base):
     __tablename__ = "sales"
@@ -87,7 +87,7 @@ def sell(body: SaleIn, user=Depends(current_user), db=Depends(get_db)):
     asked = {l.product_id: l.price for l in body.items if l.price}
     for product_id, qty in wanted.items():
         product = db.get(Product, product_id)
-        if not product:
+        if not product or db.get(RemovedProduct, product_id):
             raise HTTPException(404, "Product not found")
         price = asked.get(product_id, product.price)
         if price < product.price:

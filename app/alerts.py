@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, get_db, new_id
 from .people import get_settings
 from .security import current_user, now
-from .shops import Product, Stock, Strict, check_shop
+from .shops import Product, RemovedProduct, Stock, Strict, check_shop
 
 class Expiry(Base):
     __tablename__ = "expiry_dates"
@@ -50,7 +50,8 @@ def low_stock(shop_id: str, limit: int | None = None, user=Depends(current_user)
     check_shop(db, user, shop_id)
     limit = get_settings(db).low_stock_limit if limit is None else limit
     rows = db.execute(select(Product.name, Stock.quantity).join(Stock, Stock.product_id == Product.id)
-                      .where(Stock.shop_id == shop_id, Stock.quantity <= limit)
+                      .where(Stock.shop_id == shop_id, Stock.quantity <= limit,
+                             Product.id.not_in(select(RemovedProduct.product_id)))
                       .order_by(Stock.quantity))
     return [{"name": n, "quantity": q} for n, q in rows]
 

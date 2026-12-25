@@ -5,7 +5,7 @@ from sqlalchemy import ForeignKey, String, select
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, get_db, new_id
 from .security import boss_only, current_user
-from .shops import Product, Strict
+from .shops import Product, RemovedProduct, Strict
 
 class ProductInfo(Base):
     __tablename__ = "product_info"
@@ -52,7 +52,8 @@ def import_products(body: ImportIn, boss=Depends(boss_only), db=Depends(get_db))
 @router.get("/catalog")
 def catalog(category: str | None = None, brand: str | None = None,
             user=Depends(current_user), db=Depends(get_db)):
-    q = select(Product, ProductInfo).outerjoin(ProductInfo, ProductInfo.product_id == Product.id)
+    q = select(Product, ProductInfo).outerjoin(ProductInfo, ProductInfo.product_id == Product.id).where(
+        Product.id.not_in(select(RemovedProduct.product_id)))
     if category:
         q = q.where(ProductInfo.category == category)
     if brand:

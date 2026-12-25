@@ -169,3 +169,7 @@ app.include_router(two_factor_router)
 
 from fastapi.staticfiles import StaticFiles
 app.mount("/app", StaticFiles(directory="static", html=True), name="screens")
+
+from .editing import router as edit_router
+app.include_router(edit_router)
+Base.metadata.create_all(engine)

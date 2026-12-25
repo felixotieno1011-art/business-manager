@@ -18,6 +18,10 @@ class Product(Base):
     price: Mapped[int]  # whole shillings
     cost: Mapped[int] = mapped_column(default=0)
 
+class RemovedProduct(Base):
+    __tablename__ = "removed_products"
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), primary_key=True)
+
 class Member(Base):
     __tablename__ = "shop_members"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
@@ -92,7 +96,7 @@ def add_product(body: ProductIn, boss=Depends(boss_only), db=Depends(get_db)):
 @router.get("/products")
 def list_products(user=Depends(current_user), db=Depends(get_db)):
     return [{"id": p.id, "name": p.name, "price": p.price}
-            for p in db.scalars(select(Product))]
+            for p in db.scalars(select(Product).where(Product.id.not_in(select(RemovedProduct.product_id))))]
 
 @router.post("/shops/{shop_id}/stock")
 def change_stock(shop_id: str, body: StockIn,
@@ -100,6 +104,8 @@ def change_stock(shop_id: str, body: StockIn,
     if user.role == "seller":
         raise HTTPException(403, "Sellers can't change stock")
     check_shop(db, user, shop_id)
+    if body.change > 0 and db.get(RemovedProduct, body.product_id):
+        raise HTTPException(400, "Product was removed")
     if not db.get(Product, body.product_id):
         raise HTTPException(404, "Product not found")
     if not db.get(Stock, (shop_id, body.product_id)):
@@ -118,6 +124,6 @@ def change_stock(shop_id: str, body: StockIn,
 def view_stock(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
     check_shop(db, user, shop_id)
     rows = db.execute(select(Product, Stock.quantity).join(
-        Stock, Stock.product_id == Product.id).where(Stock.shop_id == shop_id))
+        Stock, Stock.product_id == Product.id).where(Stock.shop_id == shop_id, Product.id.not_in(select(RemovedProduct.product_id))))
     return [{"product_id": p.id, "name": p.name, "price": p.price, "quantity": n}
             for p, n in rows]
