@@ -1,15 +1,15 @@
 const $ = id => document.getElementById(id);
 let tokens, shop, items = [], cart = new Map(), prices = new Map(), pending = null, busy = false;
 
-async function api(path, body, retry = true) {
+async function api(path, body, retry = true, method) {
   const headers = {"Content-Type": "application/json"};
   if (tokens) headers.Authorization = "Bearer " + tokens.access_token;
-  const res = await fetch(path, {method: body ? "POST" : "GET", headers,
+  const res = await fetch(path, {method: method || (body ? "POST" : "GET"), headers,
                                  body: body && JSON.stringify(body)});
   if (res.status === 401 && tokens && retry) {
     const r = await fetch("/auth/refresh", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({refresh_token: tokens.refresh_token})});
-    if (r.ok) { tokens = await r.json(); return api(path, body, false); }
+    if (r.ok) { tokens = await r.json(); return api(path, body, false, method); }
   }
   const data = res.status === 204 ? null : await res.json();
   if (!res.ok) {
@@ -81,10 +81,10 @@ $("loginBtn").onclick = async () => {
   $("msg").textContent = "";
   try {
     tokens = null;
-    tokens = await api("/auth/login", {username: $("user").value.trim(), password: $("pass").value});
+    tokens = await api("/auth/login", {username: $("user").value.trim(), password: $("pass").value, code: $("code").value.trim() || null});
     $("pass").value = "";
     const me = await api("/me");
-    if (me.role === "boss") throw new Error("The boss screen comes next.");
+    if (me.role === "boss") { $("login").hidden = true; await showBoss(); return; }
     shop = (await api("/shops"))[0];
     if (!shop) throw new Error("You are not assigned to a shop yet");
     $("shopName").textContent = shop.name;
