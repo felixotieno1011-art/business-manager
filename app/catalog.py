@@ -13,6 +13,14 @@ class ProductInfo(Base):
     category: Mapped[str] = mapped_column(String(40), default="")
     brand: Mapped[str] = mapped_column(String(40), default="")
 
+class ProductGroup(Base):
+    __tablename__ = "product_groups"
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    name: Mapped[str] = mapped_column(String(40))
+
+class GroupIn(Strict):
+    group: str = Field("", max_length=40)
+
 class Row(Strict):
     name: str = Field(min_length=2, max_length=80)
     price: int = Field(gt=0, le=100_000_000)
@@ -58,6 +66,20 @@ def catalog(category: str | None = None, brand: str | None = None,
         q = q.where(ProductInfo.category == category)
     if brand:
         q = q.where(ProductInfo.brand == brand)
-    return [{"id": p.id, "name": p.name, "price": p.price,
+    groups = {g.product_id: g.name for g in db.scalars(select(ProductGroup))}
+    return [{"id": p.id, "name": p.name, "price": p.price, "group": groups.get(p.id, ""),
              "category": i.category if i else "", "brand": i.brand if i else ""}
             for p, i in db.execute(q.order_by(Product.name))]
+
+@router.put("/products/{product_id}/group")
+def set_group(product_id: str, body: GroupIn, boss=Depends(boss_only), db=Depends(get_db)):
+    if not db.get(Product, product_id):
+        raise HTTPException(404, "Product not found")
+    old = db.get(ProductGroup, product_id)
+    name = body.group.strip()
+    if name:
+        db.merge(ProductGroup(product_id=product_id, name=name))
+    elif old:
+        db.delete(old)
+    db.commit()
+    return {"message": "Saved"}

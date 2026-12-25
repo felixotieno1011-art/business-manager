@@ -1,7 +1,8 @@
-let categoryOf = {};
+let categoryOf = {}, groupOf = {};
 async function loadCategories() {
   const list = await api("/catalog");
   categoryOf = Object.fromEntries(list.map(p => [p.id, p.category]));
+  groupOf = Object.fromEntries(list.map(p => [p.id, p.group]));
   const keep = $("catPick").value;
   const names = [...new Set(list.map(p => p.category).filter(Boolean))];
   $("catPick").replaceChildren(new Option("All categories", ""), ...names.map(n => new Option(n, n)));

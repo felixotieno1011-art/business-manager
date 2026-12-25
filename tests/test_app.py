@@ -132,3 +132,10 @@ def test_removed_list(client, world):
     assert client.get("/products/removed", headers=world["manager"]).status_code == 403
     r = client.get("/products/removed", headers=world["boss"]).json()
     assert [p["name"] for p in r] == ["Sugar"]
+
+def test_product_group(client, world):
+    url = f"/products/{world['item']}/group"
+    body = {"group": "Sugar"}
+    assert client.put(url, json=body, headers=world["manager"]).status_code == 403
+    assert client.put(url, json=body, headers=world["boss"]).status_code == 200
+    assert client.get("/catalog", headers=world["seller"]).json()[0]["group"] == "Sugar"

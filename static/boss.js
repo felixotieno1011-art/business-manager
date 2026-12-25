@@ -24,7 +24,7 @@ async function showBoss() {
       button("Shop", () => act(() => api(`/shops/${$("aShop").value}/staff/${u.id}`, null, true, "PUT"), `Move ${u.username} to the chosen shop?`)),
       button(u.is_active ? "Stop" : "Activate", () => act(() => api(`/staff/${u.id}/${u.is_active ? "deactivate" : "activate"}`, {}), `Change ${u.username}?`)))));
     $("bProducts").replaceChildren(...products.map(p => row(`${p.name} · KES ${p.price}`,
-      button("Edit", () => editProduct(p)),
+      button("Group", () => setGroup(p)), button("Edit", () => editProduct(p)),
       button("Remove", () => act(() => api(`/products/${p.id}/remove`, null, true, "POST"), `Remove ${p.name}?`)))));
     for (const id of ["aShop", "kShop"]) {
       const keep = $(id).value;
