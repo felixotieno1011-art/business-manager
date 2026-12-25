@@ -91,7 +91,7 @@ $("loginBtn").onclick = async () => {
     $("login").hidden = true;
     if (me.role === "manager") await showManager();
     else { await load(); await show("home"); }
-  } catch (e) { $("msg").textContent = e.message; }
+  } catch (e) { $("msg").textContent = e.message; if (e.message.includes("authenticator")) $("code").hidden = false; }
 };
 
 $("sellBtn").onclick = async () => {
@@ -145,7 +145,7 @@ async function show(page) {
       $("rows").replaceChildren(...sales.map(x => row(
         `${x.id.slice(0, 8).toUpperCase()} · KES ${x.total} · ${x.payment} · ${new Date(x.created_at).toLocaleString()}`)));
     }
-  } catch (e) { $("msg").textContent = e.message; }
+  } catch (e) { $("msg").textContent = e.message; if (e.message.includes("authenticator")) $("code").hidden = false; }
 }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 $("theme").onclick = () => document.body.classList.toggle("dark");
