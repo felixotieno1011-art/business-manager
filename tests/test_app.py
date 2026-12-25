@@ -82,3 +82,16 @@ def test_split_payment(client, world):
     assert (r["cash"], r["card"], r["net_sales"]) == (150, 250, 400)
     cash = client.get(f"{base}/cash", headers=world["boss"]).json()
     assert cash["cash_in_hand"] == 150
+
+def test_expense_approval(client, world):
+    base = f"/shops/{world['one']}"
+    client.post(f"{base}/expenses", json={"note": "Transport", "amount": 30},
+                headers=world["manager"])
+    spent = lambda: client.get(f"{base}/report", headers=world["boss"]).json()["expenses"]
+    assert spent() == 0
+    eid = client.get(f"{base}/expenses", headers=world["boss"]).json()[0]["id"]
+    url = f"/expenses/{eid}/approve"
+    assert client.post(url, headers=world["manager"]).status_code == 403
+    assert client.post(url, headers=world["boss"]).status_code == 200
+    assert client.post(url, headers=world["boss"]).status_code == 409
+    assert spent() == 30

@@ -28,6 +28,7 @@ class Expense(Base):
     note: Mapped[str] = mapped_column(String(200))
     amount: Mapped[int]
     added_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 class ReturnIn(Strict):
@@ -111,7 +112,8 @@ def approve(return_id: str, damaged: bool = False, user=Depends(current_user), d
 def add_expense(shop_id: str, body: ExpenseIn, user=Depends(current_user), db=Depends(get_db)):
     not_seller(user)
     check_shop(db, user, shop_id)
-    db.add(Expense(shop_id=shop_id, note=body.note, amount=body.amount, added_by=user.id))
+    db.add(Expense(shop_id=shop_id, note=body.note, amount=body.amount, added_by=user.id,
+                   status="approved" if user.role == "boss" else "pending"))
     db.commit()
     return {"message": "Expense saved"}
 
@@ -140,8 +142,30 @@ def report(shop_id: str, day: date | None = None,
     refunds = sum(i.price * r.quantity for r, i in back)
     cost = sum(i.cost * i.quantity for _, i in sold) - sum(i.cost * r.quantity for r, i in back if not r.damaged)
     expenses = db.scalar(select(func.coalesce(func.sum(Expense.amount), 0)).where(
-        Expense.shop_id == shop_id, Expense.created_at >= start, Expense.created_at < end))
+        Expense.shop_id == shop_id, Expense.created_at >= start, Expense.created_at < end,
+        Expense.status == "approved"))
     return {"date": str(day), **paid, "refunds": refunds,
             "net_sales": takings - refunds, "cost_of_goods": cost,
             "expenses": expenses, "profit": takings - refunds - cost - expenses,
             "items_without_cost": sum(1 for _, i in sold if i.cost == 0)}
+
+@router.get("/shops/{shop_id}/expenses")
+def list_expenses(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
+    not_seller(user)
+    check_shop(db, user, shop_id)
+    q = select(Expense).where(Expense.shop_id == shop_id)
+    return [{"id": e.id, "note": e.note, "amount": e.amount, "status": e.status}
+            for e in db.scalars(q.order_by(Expense.created_at.desc()).limit(100))]
+
+@router.post("/expenses/{expense_id}/{decision}")
+def decide_expense(expense_id: str, decision: str,
+                   boss=Depends(boss_only), db=Depends(get_db)):
+    if decision not in ("approve", "reject"):
+        raise HTTPException(404, "Not found")
+    status = "approved" if decision == "approve" else "rejected"
+    done = db.execute(update(Expense).where(
+        Expense.id == expense_id, Expense.status == "pending").values(status=status))
+    if done.rowcount != 1:
+        raise HTTPException(409, "Not waiting for approval")
+    db.commit()
+    return {"status": status}

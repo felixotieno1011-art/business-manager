@@ -64,7 +64,7 @@ def cash_in_hand(db, shop_id):
                               & (SaleItem.product_id == Return.product_id))
                         .where(Sale.shop_id == shop_id, Sale.payment.in_(["cash", "split"]),
                                Return.status == "approved"))
-    return (sold - refunds - total(Expense.amount, Expense.shop_id == shop_id)
+    return (sold - refunds - total(Expense.amount, Expense.shop_id == shop_id, Expense.status == "approved")
             - total(CashOut.amount, CashOut.shop_id == shop_id))
 
 @router.get("/shops/{shop_id}/cash")
