@@ -58,7 +58,7 @@ function setPrice(item) {
 
 function draw() {
   const word = $("search").value.toLowerCase();
-  $("products").replaceChildren(...items.filter(i => i.name.toLowerCase().includes(word))
+  $("products").replaceChildren(...items.filter(i => i.name.toLowerCase().includes(word) && (!$("catPick").value || categoryOf[i.product_id] === $("catPick").value))
     .map(i => row(`${i.name} · KES ${i.price} (${i.quantity} left)`, button("+", () => change(i, 1)))));
   let total = 0;
   $("cart").replaceChildren(...[...cart].map(([id, n]) => {
