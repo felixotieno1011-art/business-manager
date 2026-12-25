@@ -13,7 +13,8 @@ async function api(path, body, retry = true, method) {
   }
   const data = res.status === 204 ? null : await res.json();
   if (!res.ok) {
-    const e = new Error(typeof data.detail === "string" ? data.detail : "Check what you entered");
+    const e = new Error(typeof data.detail === "string" ? data.detail
+      : typeof data.detail?.[0] === "string" ? data.detail.join("; ") : "Check what you entered");
     e.status = res.status;
     throw e;
   }
@@ -134,7 +135,7 @@ async function show(page) {
     if (page === "pos") return;
     if (page === "stock") {
       $("listTitle").textContent = "📦 My Stock";
-      $("rows").replaceChildren(...items.map(i => row(`${i.name}: ${i.quantity} left`)));
+      $("rows").replaceChildren(...items.map(i => row(`${i.name}: ${i.quantity} left`, button("Request", () => askStock(i)))));
       return;
     }
     const sales = await api(`/shops/${shop.id}/sales`);
