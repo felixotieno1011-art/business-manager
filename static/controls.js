@@ -9,9 +9,15 @@ async function loadApprovals() {
       for (const e of await api(`/shops/${s.id}/expenses`))
         if (e.status === "pending") add(`💸 ${s.name}: ${e.note}, KES ${e.amount}`, `/expenses/${e.id}`, ok);
       for (const r of await api(`/shops/${s.id}/returns`))
-        if (r.status === "pending") add(`↩️ ${s.name}: ${r.quantity} item(s), ${r.reason} (restock)`, `/returns/${r.id}`, ok);
+        if (r.status === "pending") out.push(row(`↩️ ${s.name}: ${r.quantity} item(s), ${r.reason}`,
+          button("Restock", () => decide(`/returns/${r.id}/approve`)),
+          button("Damaged", () => decide(`/returns/${r.id}/approve?damaged=true`)),
+          button("Reject", () => decide(`/returns/${r.id}/reject`))));
     }
-    for (const u of await api("/signups")) add(`🆕 ${u.username} (as seller)`, `/signups/${u.id}`, ok);
+    for (const u of await api("/signups")) out.push(row(`🆕 ${u.username}`,
+      button("Seller", () => decide(`/signups/${u.id}/approve?role=seller`)),
+      button("Manager", () => decide(`/signups/${u.id}/approve?role=manager`)),
+      button("Reject", () => decide(`/signups/${u.id}/reject`))));
     for (const f of await api("/fire-requests")) add(`🚫 Fire ${f.staff}: ${f.reason}`, `/fire-requests/${f.id}`, ok);
     $("bApprovals").replaceChildren(...(out.length ? out : [row("Nothing waiting")]));
   } catch (e) { $("msg").textContent = e.message; }

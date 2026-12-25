@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from .db import RefreshToken, User, get_db
 from .security import boss_only, ph, revoke
@@ -21,6 +22,11 @@ def commit(db):
         db.commit()
     except IntegrityError:
         raise HTTPException(409, "That name already exists")
+
+@router.get("/products/removed")
+def removed_list(boss=Depends(boss_only), db=Depends(get_db)):
+    rows = db.scalars(select(Product).join(RemovedProduct, RemovedProduct.product_id == Product.id))
+    return [{"id": p.id, "name": p.name} for p in rows]
 
 @router.put("/products/{product_id}")
 def edit_product(product_id: str, body: ProductIn, boss=Depends(boss_only), db=Depends(get_db)):

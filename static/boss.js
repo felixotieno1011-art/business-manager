@@ -17,7 +17,7 @@ async function showBoss() {
     $("bShops").textContent = shops.length;
     $("bLow").textContent = data.reduce((t, s) => t + s.low.length, 0);
     $("bShopList").replaceChildren(...data.map(s => row(
-      `🏪 ${s.name}: sales ${s.r.net_sales}, profit ${s.r.profit}, low stock ${s.low.length}`, button("Rename", () => renameShop(s)))));
+      `🏪 ${s.name}: sales ${s.r.net_sales}, profit ${s.r.profit}, low stock ${s.low.length}`, button("Open", () => openShop(s)), button("Rename", () => renameShop(s)))));
     $("bStaff").replaceChildren(...staff.filter(u => u.role !== "boss").map(u => row(
       `${u.username} (${u.role})${u.is_active ? "" : " · inactive"}`,
       button("Password", () => resetPass(u)),

@@ -126,3 +126,9 @@ def test_shop_sellers(client, world):
     assert client.get(url, headers=world["seller"]).status_code == 403
     names = [u["username"] for u in client.get(url, headers=world["manager"]).json()]
     assert names == ["seller"]
+
+def test_removed_list(client, world):
+    client.post(f"/products/{world['item']}/remove", headers=world["boss"])
+    assert client.get("/products/removed", headers=world["manager"]).status_code == 403
+    r = client.get("/products/removed", headers=world["boss"]).json()
+    assert [p["name"] for p in r] == ["Sugar"]
