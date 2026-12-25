@@ -108,6 +108,20 @@ def approve(return_id: str, damaged: bool = False, user=Depends(current_user), d
     db.commit()
     return {"message": "Return approved"}
 
+@router.post("/returns/{return_id}/reject")
+def reject_return(return_id: str, user=Depends(current_user), db=Depends(get_db)):
+    not_seller(user)
+    r = db.get(Return, return_id)
+    if not r:
+        raise HTTPException(404, "Return not found")
+    check_shop(db, user, db.get(Sale, r.sale_id).shop_id)
+    done = db.execute(update(Return).where(Return.id == r.id, Return.status == "pending")
+                      .values(status="rejected"))
+    if done.rowcount != 1:
+        raise HTTPException(409, "Already decided")
+    db.commit()
+    return {"message": "Return rejected"}
+
 @router.post("/shops/{shop_id}/expenses", status_code=201)
 def add_expense(shop_id: str, body: ExpenseIn, user=Depends(current_user), db=Depends(get_db)):
     not_seller(user)

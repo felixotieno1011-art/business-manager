@@ -13,7 +13,7 @@ def receipt(db, sale):
     rows = db.execute(select(SaleItem, Product.name)
                       .join(Product, Product.id == SaleItem.product_id)
                       .where(SaleItem.sale_id == sale.id))
-    items = [{"name": name, "quantity": i.quantity, "price": i.price,
+    items = [{"product_id": i.product_id, "name": name, "quantity": i.quantity, "price": i.price,
               "amount": i.price * i.quantity} for i, name in rows]
     return {"number": sale.id[:8].upper(), "sale_id": sale.id, "business": get_settings(db).business_name,
             "shop": db.get(Shop, sale.shop_id).name,

@@ -26,7 +26,13 @@ async function showManager() {
       const item = stock.find(i => i.product_id === x.product_id);
       return row(`${item ? item.name : "Item"} × ${x.quantity}: ${x.reason}`,
         button("Restock", () => approve(x.id, false)),
-        button("Damaged", () => approve(x.id, true)));
+        button("Damaged", () => approve(x.id, true)),
+        button("Reject", async () => {
+          if (!confirm("Reject this return?")) return;
+          try { await api(`/returns/${x.id}/reject`, null, true, "POST"); }
+          catch (e) { $("msg").textContent = e.message; }
+          await showManager();
+        }));
     }) : [row("No returns waiting")]));
     $("mgrStock").replaceChildren(...stock.map(i => row(`${i.name}: ${i.quantity} left`)));
     const shops = await api(`${base}/transfer-targets`);

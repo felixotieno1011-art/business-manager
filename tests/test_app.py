@@ -106,3 +106,13 @@ def test_edit_and_remove_product(client, world):
     assert client.post(f"{url}/remove", headers=boss).status_code == 200
     assert sell(client, world, ref="sale-0002").status_code == 404
     assert client.get("/products", headers=boss).json() == []
+
+def test_reject_return(client, world):
+    sale = sell(client, world).json()
+    body = {"sale_id": sale["id"], "product_id": world["item"], "quantity": 1, "reason": "Wrong item"}
+    rid = client.post("/returns", json=body, headers=world["seller"]).json()["id"]
+    url = f"/returns/{rid}/reject"
+    assert client.post(url, headers=world["seller"]).status_code == 403
+    assert client.post(url, headers=world["manager"]).status_code == 200
+    assert client.post(f"/returns/{rid}/approve", headers=world["manager"]).status_code == 409
+    assert stock(client, world) == 8

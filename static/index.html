@@ -42,6 +42,8 @@ nav button{flex:1}
     <button data-go="pos">🛒<br>POS</button>
     <button data-go="history">📜<br>History</button>
     <button data-go="stock">📦<br>My Stock</button>
+    <button id="receiptsBtn">🧾<br>Receipts</button>
+    <button id="noticesBtn">📢<br>Notices</button>
     <button id="theme">🌙<br>Dark mode</button>
   </div>
 </section>
@@ -52,7 +54,8 @@ nav button{flex:1}
   <h3>🛒 Cart</h3>
   <div id="cart"></div>
   <h3 id="total"></h3>
-  <select id="pay"><option value="cash">💵 Cash</option><option value="mpesa">📱 M-Pesa</option></select>
+  <select id="pay"><option value="cash">💵 Cash</option><option value="mpesa">📱 M-Pesa</option><option value="card">💳 Card</option><option value="bank">🏦 Bank</option><option value="split">✂️ Split</option></select>
+  <div id="splitBox" hidden><input id="split-cash" type="number" placeholder="Cash amount"><input id="split-mpesa" type="number" placeholder="M-Pesa amount"><input id="split-card" type="number" placeholder="Card amount"><input id="split-bank" type="number" placeholder="Bank amount"></div>
   <button class="wide" id="sellBtn">Complete sale</button>
   <div id="receipt"></div>
 </section>
@@ -101,6 +104,7 @@ nav button{flex:1}
 </section>
 <nav id="nav" hidden><button id="bossHome" hidden>🏠 Home</button><button data-go="home">🏠 Home</button><button data-go="pos">🛒 Sell</button><button id="mgrHome" hidden>🏠 Home</button><button id="out">🚪 Logout</button></nav>
 <script src="app.js"></script>
+<script src="seller.js"></script>
 <script src="manager.js"></script>
 <script src="boss.js"></script>
 </body>

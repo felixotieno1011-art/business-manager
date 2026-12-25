@@ -99,7 +99,7 @@ $("sellBtn").onclick = async () => {
   busy = true;
   $("msg").textContent = "";
   $("receipt").replaceChildren();
-  pending = pending || {client_ref: crypto.randomUUID(), payment: $("pay").value,
+  pending = pending || {client_ref: crypto.randomUUID(), payment: $("pay").value, splits: splits(),
     items: [...cart].map(([product_id, quantity]) => ({product_id, quantity, price: prices.get(product_id)}))};
   draw();
   try {
@@ -107,6 +107,7 @@ $("sellBtn").onclick = async () => {
     pending = null;
     cart.clear();
     prices.clear();
+    METHODS.forEach(m => $("split-" + m).value = "");
     $("receipt").replaceChildren(row(`Sold ✔ Receipt ${sale.id.slice(0, 8).toUpperCase()} · KES ${sale.total} · ${sale.payment}`));
     await load();
   } catch (e) {
