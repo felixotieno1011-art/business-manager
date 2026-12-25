@@ -54,6 +54,7 @@ nav button{flex:1}
   <h3>🛒 Cart</h3>
   <div id="cart"></div>
   <h3 id="total"></h3>
+  <input id="given" type="number" placeholder="Cash received"><p id="changeText"></p>
   <select id="pay"><option value="cash">💵 Cash</option><option value="mpesa">📱 M-Pesa</option><option value="card">💳 Card</option><option value="bank">🏦 Bank</option><option value="split">✂️ Split</option></select>
   <div id="splitBox" hidden><input id="split-cash" type="number" placeholder="Cash amount"><input id="split-mpesa" type="number" placeholder="M-Pesa amount"><input id="split-card" type="number" placeholder="Card amount"><input id="split-bank" type="number" placeholder="Bank amount"></div>
   <button class="wide" id="sellBtn">Complete sale</button>
@@ -83,7 +84,7 @@ nav button{flex:1}
       <button data-open="expiry">⏰<br>Expiry</button>
       <button data-open="requests">📥<br>Requests</button>
       <button data-open="team">👥<br>Sellers</button>
-      <button data-open="news">📢<br>Announce</button>
+      <button data-open="news">📢<br>Announce</button><button data-open="stats">🏆<br>Stats</button>
     </div>
   </div>
   <div data-panel="sales" hidden><h3>🧾 Sales</h3><div id="mgrSales"></div></div>
@@ -97,6 +98,7 @@ nav button{flex:1}
     <select id="trItem"></select><select id="trShop"></select>
     <input id="trQty" type="number" min="1" placeholder="Quantity">
     <button class="wide" id="trBtn">Move stock</button></div>
+  <div data-panel="stats" hidden><h3>🏆 Stats</h3><select id="mPeriod"><option value="week">This week</option><option value="month">This month</option></select><div id="mStats"></div></div>
   <div data-panel="returns" hidden><h3>↩️ Returns</h3><div id="returns"></div></div>
   <div data-panel="cash" hidden><h3>💵 Cash</h3><p id="cashNow"></p><input id="coAmount" type="number" placeholder="Amount taken"><input id="coNote" type="text" placeholder="Note, e.g. Banked"><button class="wide" id="coBtn">Record cash out</button></div>
   <div data-panel="expiry" hidden><h3>⏰ Expiry</h3><select id="exItem"></select><input id="exDate" type="date" placeholder="Date"><button class="wide" id="exBtn">Add date</button><div id="exList"></div></div>
@@ -105,7 +107,7 @@ nav button{flex:1}
   <div data-panel="news" hidden><h3>📢 Announcements</h3><input id="nwTitle" type="text" placeholder="Title"><input id="nwText" type="text" placeholder="Message"><button class="wide" id="nwBtn">Send to my shop</button><div id="newsList"></div></div>
 </section>
 <section id="boss" hidden><div class="hero"><b>👑 Boss Dashboard</b><button id="bTheme">🌙</button></div>
-<div data-boss="home"><div class="grid"><div class="card">Today's Sales<h3 id="bSales"></h3></div><div class="card">Profit<h3 id="bProfit"></h3></div><div class="card">Shops<h3 id="bShops"></h3></div><div class="card">Low Stock<h3 id="bLow"></h3></div></div><h4>🚀 QUICK ACTIONS</h4><div class="grid"><button data-tile="shops">🏪<br>Shops</button><button data-tile="staff">👥<br>Staff</button><button data-tile="products">📦<br>Products</button><button data-tile="notice">📢<br>Announce</button><button data-tile="activity">📋<br>Activity</button><button data-tile="approvals">✅<br>Approvals</button><button data-tile="settings">⚙️<br>Settings</button></div></div>
+<div data-boss="home"><div class="grid"><div class="card">Today's Sales<h3 id="bSales"></h3></div><div class="card">Profit<h3 id="bProfit"></h3></div><div class="card">Shops<h3 id="bShops"></h3></div><div class="card">Low Stock<h3 id="bLow"></h3></div></div><h4>🚀 QUICK ACTIONS</h4><div class="grid"><button data-tile="shops">🏪<br>Shops</button><button data-tile="staff">👥<br>Staff</button><button data-tile="products">📦<br>Products</button><button data-tile="notice">📢<br>Announce</button><button data-tile="activity">📋<br>Activity</button><button data-tile="approvals">✅<br>Approvals</button><button data-tile="settings">⚙️<br>Settings</button><button data-tile="stats">🏆<br>Stats</button></div></div>
 <div data-boss="shops" hidden><h3>🏪 Shops</h3><div id="bShopList"></div><input id="shName" type="text" placeholder="New shop name"><button class="wide" id="shAdd">Add shop</button></div>
 <div data-boss="staff" hidden><h3>👥 Staff</h3><input id="sName" type="text" placeholder="Username"><input id="sPass" type="password" placeholder="Password (12+)"><select id="sRole"><option>seller</option><option>manager</option></select><button class="wide" id="sAdd">Add staff</button><p>Shop to assign:</p><select id="aShop"></select><div id="bStaff"></div></div>
 <div data-boss="products" hidden><h3>📦 Products</h3><input id="pName" type="text" placeholder="Name"><input id="pPrice" type="number" placeholder="Selling price"><input id="pCost" type="number" placeholder="Buying price"><button class="wide" id="pAdd">Add product</button><h4>Add stock</h4><select id="kShop"></select><select id="kItem"></select><input id="kQty" type="number" placeholder="Quantity"><button class="wide" id="kAdd">Add stock</button><h4>Import products</h4>
@@ -118,6 +120,7 @@ nav button{flex:1}
   <input id="setLow" type="number" placeholder="Low stock limit">
   <p><label><input id="setSignup" type="checkbox" style="width:auto"> Allow staff sign-up</label></p>
   <button class="wide" id="setSave">Save settings</button></div>
+<div data-boss="stats" hidden><h3>🏆 Stats</h3><select id="stShop"></select><select id="bPeriod"><option value="week">This week</option><option value="month">This month</option></select><div id="bStats"></div></div>
 <div data-boss="activity" hidden><h3>📋 Activity</h3><div id="bActivity"></div></div>
 </section>
 <nav id="nav" hidden><button id="bossHome" hidden>🏠 Home</button><button data-go="home">🏠 Home</button><button data-go="pos">🛒 Sell</button><button id="mgrHome" hidden>🏠 Home</button><button id="passBtn">🔑 Password</button><button id="out">🚪 Logout</button></nav>
@@ -135,5 +138,6 @@ nav button{flex:1}
 <script src="controls.js"></script>
 <script src="tools.js"></script>
 <script src="last.js"></script>
+<script src="more.js"></script>
 </body>
 </html>

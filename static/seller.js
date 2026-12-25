@@ -22,7 +22,7 @@ async function openReceipt(number) {
         await api("/returns", {sale_id: r.sale_id, product_id: i.product_id, quantity, reason});
         alert("Sent to the manager for approval");
       })))),
-    row(`Total KES ${r.total} · ${r.payment}`)]);
+    row(`Total KES ${r.total} · ${r.payment}`, button("Share", () => shareReceipt(r)))]);
 }
 
 $("receiptsBtn").onclick = attempt(async () => {
