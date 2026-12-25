@@ -120,3 +120,9 @@ def test_reject_return(client, world):
 def test_settings_boss_only(client, world):
     assert client.get("/settings", headers=world["manager"]).status_code == 403
     assert client.get("/settings", headers=world["boss"]).json()["signup_open"] is False
+
+def test_shop_sellers(client, world):
+    url = f"/shops/{world['one']}/sellers"
+    assert client.get(url, headers=world["seller"]).status_code == 403
+    names = [u["username"] for u in client.get(url, headers=world["manager"]).json()]
+    assert names == ["seller"]

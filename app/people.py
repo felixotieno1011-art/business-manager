@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, RefreshToken, User, get_db, new_id
 from .security import boss_only, current_user, ph, revoke
-from .shops import Member, Strict
+from .shops import Member, Strict, check_shop
 
 class AppSettings(Base):
     __tablename__ = "app_settings"
@@ -108,6 +108,15 @@ def reject(user_id: str, boss=Depends(boss_only), db=Depends(get_db)):
     db.delete(db.get(User, user_id))
     db.commit()
     return {"message": "Rejected"}
+
+@router.get("/shops/{shop_id}/sellers")
+def shop_sellers(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
+    if user.role == "seller":
+        raise HTTPException(403, "Managers and boss only")
+    check_shop(db, user, shop_id)
+    rows = db.scalars(select(User).join(Member, Member.user_id == User.id).where(
+        Member.shop_id == shop_id, User.role == "seller", User.is_active.is_(True)))
+    return [{"id": u.id, "username": u.username} for u in rows]
 
 @router.post("/fire-requests", status_code=201)
 def ask_fire(body: FireIn, user=Depends(current_user), db=Depends(get_db)):

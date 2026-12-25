@@ -79,6 +79,11 @@ nav button{flex:1}
       <button data-open="reports">📈<br>Reports</button>
       <button data-open="transfers">🔄<br>Transfers</button>
       <button data-open="returns">↩️<br>Returns</button>
+      <button data-open="cash">💵<br>Cash</button>
+      <button data-open="expiry">⏰<br>Expiry</button>
+      <button data-open="requests">📥<br>Requests</button>
+      <button data-open="team">👥<br>Sellers</button>
+      <button data-open="news">📢<br>Announce</button>
     </div>
   </div>
   <div data-panel="sales" hidden><h3>🧾 Sales</h3><div id="mgrSales"></div></div>
@@ -93,6 +98,11 @@ nav button{flex:1}
     <input id="trQty" type="number" min="1" placeholder="Quantity">
     <button class="wide" id="trBtn">Move stock</button></div>
   <div data-panel="returns" hidden><h3>↩️ Returns</h3><div id="returns"></div></div>
+  <div data-panel="cash" hidden><h3>💵 Cash</h3><p id="cashNow"></p><input id="coAmount" type="number" placeholder="Amount taken"><input id="coNote" type="text" placeholder="Note, e.g. Banked"><button class="wide" id="coBtn">Record cash out</button></div>
+  <div data-panel="expiry" hidden><h3>⏰ Expiry</h3><select id="exItem"></select><input id="exDate" type="date" placeholder="Date"><button class="wide" id="exBtn">Add date</button><div id="exList"></div></div>
+  <div data-panel="requests" hidden><h3>📥 Stock requests</h3><select id="rqItem"></select><input id="rqQty" type="number" placeholder="Quantity"><button class="wide" id="rqBtn">Request stock</button><div id="rqList"></div></div>
+  <div data-panel="team" hidden><h3>👥 Sellers</h3><div id="teamList"></div></div>
+  <div data-panel="news" hidden><h3>📢 Announcements</h3><input id="nwTitle" type="text" placeholder="Title"><input id="nwText" type="text" placeholder="Message"><button class="wide" id="nwBtn">Send to my shop</button><div id="newsList"></div></div>
 </section>
 <section id="boss" hidden><div class="hero"><b>👑 Boss Dashboard</b><button id="bTheme">🌙</button></div>
 <div data-boss="home"><div class="grid"><div class="card">Today's Sales<h3 id="bSales"></h3></div><div class="card">Profit<h3 id="bProfit"></h3></div><div class="card">Shops<h3 id="bShops"></h3></div><div class="card">Low Stock<h3 id="bLow"></h3></div></div><h4>🚀 QUICK ACTIONS</h4><div class="grid"><button data-tile="shops">🏪<br>Shops</button><button data-tile="staff">👥<br>Staff</button><button data-tile="products">📦<br>Products</button><button data-tile="notice">📢<br>Announce</button><button data-tile="activity">📋<br>Activity</button><button data-tile="approvals">✅<br>Approvals</button><button data-tile="settings">⚙️<br>Settings</button></div></div>
@@ -114,5 +124,6 @@ nav button{flex:1}
 <script src="manager.js"></script>
 <script src="boss.js"></script>
 <script src="controls.js"></script>
+<script src="tools.js"></script>
 </body>
 </html>
