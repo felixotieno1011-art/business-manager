@@ -70,3 +70,15 @@ def test_transfer_targets(client, world):
     assert client.get(url, headers=world["seller"]).status_code == 403
     names = [s["name"] for s in client.get(url, headers=world["manager"]).json()]
     assert names == ["Two"]
+
+def test_split_payment(client, world):
+    bad = sell(client, world, payment="split", splits={"cash": 100, "mpesa": 100})
+    assert bad.status_code == 400
+    assert stock(client, world) == 10
+    good = sell(client, world, payment="split", splits={"cash": 150, "card": 250})
+    assert good.status_code == 201
+    base = f"/shops/{world['one']}"
+    r = client.get(f"{base}/report", headers=world["boss"]).json()
+    assert (r["cash"], r["card"], r["net_sales"]) == (150, 250, 400)
+    cash = client.get(f"{base}/cash", headers=world["boss"]).json()
+    assert cash["cash_in_hand"] == 150

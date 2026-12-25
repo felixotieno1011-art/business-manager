@@ -6,7 +6,7 @@ from sqlalchemy import ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, User, get_db, new_id
 from .reports import Expense, Return
-from .sales import Sale, SaleItem
+from .sales import Sale, SaleItem, paid_by_method
 from .security import current_user, now
 from .shops import Product, Strict, check_shop
 
@@ -56,13 +56,13 @@ def stats(shop_id: str, period: Literal["week", "month"] = "week",
 def cash_in_hand(db, shop_id):
     def total(column, *where):
         return db.scalar(select(func.coalesce(func.sum(column), 0)).where(*where))
-    sold = total(Sale.total, Sale.shop_id == shop_id, Sale.payment == "cash")
+    sold = paid_by_method(db, Sale.shop_id == shop_id)["cash"]
     refunds = db.scalar(select(func.coalesce(func.sum(SaleItem.price * Return.quantity), 0))
                         .select_from(Return)
                         .join(Sale, Sale.id == Return.sale_id)
                         .join(SaleItem, (SaleItem.sale_id == Return.sale_id)
                               & (SaleItem.product_id == Return.product_id))
-                        .where(Sale.shop_id == shop_id, Sale.payment == "cash",
+                        .where(Sale.shop_id == shop_id, Sale.payment.in_(["cash", "split"]),
                                Return.status == "approved"))
     return (sold - refunds - total(Expense.amount, Expense.shop_id == shop_id)
             - total(CashOut.amount, CashOut.shop_id == shop_id))

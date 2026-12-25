@@ -4,7 +4,7 @@ from pydantic import Field
 from sqlalchemy import ForeignKey, String, func, select, update
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, get_db, new_id
-from .sales import Sale, SaleItem
+from .sales import Sale, SaleItem, paid_by_method
 from .security import boss_only, current_user, now
 from .shops import Product, Stock, Strict, check_shop
 
@@ -134,13 +134,14 @@ def report(shop_id: str, day: date | None = None,
                             & (SaleItem.product_id == Return.product_id))
                       .where(Sale.shop_id == shop_id, Return.status == "approved",
                              Return.approved_at >= start, Return.approved_at < end)).all()
-    cash = sum(i.price * i.quantity for pay, i in sold if pay == "cash")
-    mpesa = sum(i.price * i.quantity for pay, i in sold if pay == "mpesa")
+    paid = paid_by_method(db, Sale.shop_id == shop_id,
+                          Sale.created_at >= start, Sale.created_at < end)
+    takings = sum(paid.values())
     refunds = sum(i.price * r.quantity for r, i in back)
     cost = sum(i.cost * i.quantity for _, i in sold) - sum(i.cost * r.quantity for r, i in back if not r.damaged)
     expenses = db.scalar(select(func.coalesce(func.sum(Expense.amount), 0)).where(
         Expense.shop_id == shop_id, Expense.created_at >= start, Expense.created_at < end))
-    return {"date": str(day), "cash": cash, "mpesa": mpesa, "refunds": refunds,
-            "net_sales": cash + mpesa - refunds, "cost_of_goods": cost,
-            "expenses": expenses, "profit": cash + mpesa - refunds - cost - expenses,
+    return {"date": str(day), **paid, "refunds": refunds,
+            "net_sales": takings - refunds, "cost_of_goods": cost,
+            "expenses": expenses, "profit": takings - refunds - cost - expenses,
             "items_without_cost": sum(1 for _, i in sold if i.cost == 0)}

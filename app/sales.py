@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
-from sqlalchemy import ForeignKey, String, UniqueConstraint, select, update
+from sqlalchemy import ForeignKey, String, UniqueConstraint, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, get_db, new_id
@@ -28,6 +28,25 @@ class SaleItem(Base):
     price: Mapped[int]  # price at the time of sale
     cost: Mapped[int] = mapped_column(default=0)
 
+class SalePayment(Base):
+    __tablename__ = "sale_payments"
+    sale_id: Mapped[str] = mapped_column(ForeignKey("sales.id"), primary_key=True)
+    method: Mapped[str] = mapped_column(String(10), primary_key=True)
+    amount: Mapped[int]
+
+Method = Literal["cash", "mpesa", "card", "bank"]
+
+def paid_by_method(db, *where):
+    totals = dict.fromkeys(["cash", "mpesa", "card", "bank"], 0)
+    single = select(Sale.payment, func.sum(Sale.total)).where(
+        Sale.payment != "split", *where).group_by(Sale.payment)
+    split = select(SalePayment.method, func.sum(SalePayment.amount)).join(
+        Sale, Sale.id == SalePayment.sale_id).where(*where).group_by(SalePayment.method)
+    for query in (single, split):
+        for method, amount in db.execute(query):
+            totals[method] += amount
+    return totals
+
 class Line(Strict):
     product_id: str
     quantity: int = Field(gt=0, le=10_000)
@@ -35,7 +54,8 @@ class Line(Strict):
 
 class SaleIn(Strict):
     client_ref: str = Field(min_length=8, max_length=40)
-    payment: Literal["cash", "mpesa"]
+    payment: Literal["cash", "mpesa", "card", "bank", "split"]
+    splits: dict[Method, int] | None = None
     items: list[Line] = Field(min_length=1, max_length=50)
 
 router = APIRouter()
@@ -80,10 +100,17 @@ def sell(body: SaleIn, user=Depends(current_user), db=Depends(get_db)):
         lines.append(SaleItem(sale_id=sale.id, product_id=product_id,
                               quantity=qty, price=price, cost=product.cost))
         sale.total += price * qty
+    parts = body.splits or {}
+    if body.payment == "split":
+        if len(parts) < 2 or min(parts.values()) <= 0 or sum(parts.values()) != sale.total:
+            raise HTTPException(400, f"Split amounts must add up to {sale.total}")
+    elif parts:
+        raise HTTPException(400, "Choose split payment to use split amounts")
     try:
         db.add(sale)
         db.flush()
         db.add_all(lines)
+        db.add_all([SalePayment(sale_id=sale.id, method=m, amount=a) for m, a in parts.items()])
         db.commit()
     except IntegrityError:
         db.rollback()
