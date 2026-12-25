@@ -17,12 +17,15 @@ async function showBoss() {
     $("bShops").textContent = shops.length;
     $("bLow").textContent = data.reduce((t, s) => t + s.low.length, 0);
     $("bShopList").replaceChildren(...data.map(s => row(
-      `🏪 ${s.name}: sales ${s.r.net_sales}, profit ${s.r.profit}, low stock ${s.low.length}`)));
+      `🏪 ${s.name}: sales ${s.r.net_sales}, profit ${s.r.profit}, low stock ${s.low.length}`, button("Rename", () => renameShop(s)))));
     $("bStaff").replaceChildren(...staff.filter(u => u.role !== "boss").map(u => row(
       `${u.username} (${u.role})${u.is_active ? "" : " · inactive"}`,
+      button("Password", () => resetPass(u)),
       button("Shop", () => act(() => api(`/shops/${$("aShop").value}/staff/${u.id}`, null, true, "PUT"), `Move ${u.username} to the chosen shop?`)),
       button(u.is_active ? "Stop" : "Activate", () => act(() => api(`/staff/${u.id}/${u.is_active ? "deactivate" : "activate"}`, {}), `Change ${u.username}?`)))));
-    $("bProducts").replaceChildren(...products.map(p => row(`${p.name} · KES ${p.price}`)));
+    $("bProducts").replaceChildren(...products.map(p => row(`${p.name} · KES ${p.price}`,
+      button("Edit", () => editProduct(p)),
+      button("Remove", () => act(() => api(`/products/${p.id}/remove`, null, true, "POST"), `Remove ${p.name}?`)))));
     for (const id of ["aShop", "kShop"]) {
       const keep = $(id).value;
       $(id).replaceChildren(...shops.map(s => new Option(s.name, s.id)));

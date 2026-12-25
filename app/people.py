@@ -50,6 +50,12 @@ def get_settings(db):
         db.commit()
     return s
 
+@router.get("/settings")
+def read_settings(boss=Depends(boss_only), db=Depends(get_db)):
+    s = get_settings(db)
+    return {"business_name": s.business_name, "low_stock_limit": s.low_stock_limit,
+            "signup_open": s.signup_open}
+
 @router.put("/settings")
 def save_settings(body: SettingsIn, boss=Depends(boss_only), db=Depends(get_db)):
     s = get_settings(db)

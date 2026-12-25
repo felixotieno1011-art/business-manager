@@ -116,3 +116,7 @@ def test_reject_return(client, world):
     assert client.post(url, headers=world["manager"]).status_code == 200
     assert client.post(f"/returns/{rid}/approve", headers=world["manager"]).status_code == 409
     assert stock(client, world) == 8
+
+def test_settings_boss_only(client, world):
+    assert client.get("/settings", headers=world["manager"]).status_code == 403
+    assert client.get("/settings", headers=world["boss"]).json()["signup_open"] is False
