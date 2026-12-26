@@ -1,0 +1,31 @@
+:root{--card:#fff;--text:#0f172a;--bg:#f1f5f9;--line:#cbd5e1;--navy:#0f2a4a;--blue:#2563eb}
+body.dark{--card:#1e293b;--text:#f1f5f9;--bg:#0f172a;--line:#334155}
+body{font-family:Inter,system-ui,sans-serif}
+input,select,textarea,button{border-radius:8px}
+input,select,textarea{border:1px solid var(--line);background:var(--card);color:var(--text)}
+button{background:var(--blue)}
+.hero{background:var(--navy);border-radius:12px}
+.grid button{border:1px solid var(--line);border-radius:12px}
+.card,.row{border:1px solid var(--line);border-radius:10px;box-shadow:none}
+.row{gap:8px;flex-wrap:wrap}
+.row span{flex:1;min-width:150px}
+label.field{display:block;font-size:13px;font-weight:600;margin-top:8px}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px}
+#msg{position:sticky;top:8px;z-index:5;background:#fee2e2;color:#991b1b;padding:10px;border-radius:8px}
+#msg:empty{display:none}
+#side{display:none}
+.chart{display:flex;align-items:flex-end;gap:8px;height:150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.chart div{flex:1;text-align:center;font-size:11px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.chart i{background:var(--blue);border-radius:4px 4px 0 0}
+@media screen and (min-width:900px){
+  body{max-width:1100px}
+  body.signed{margin-left:250px;margin-right:auto;padding-bottom:24px}
+  #login{max-width:400px;margin:60px auto}
+  .grid{grid-template-columns:repeat(4,1fr)}
+  body.signed .grid button[data-go],body.signed .grid button[data-open],body.signed .grid button[data-tile]{display:none}
+  body.signed #side{display:flex;flex-direction:column;position:fixed;top:0;bottom:170px;left:0;width:230px;padding:10px;box-sizing:border-box;background:var(--navy);overflow:auto}
+  #side button{background:none;text-align:left}
+  #side button:hover{background:#ffffff22}
+  body.signed nav{right:auto;margin:0;width:230px;height:170px;flex-direction:column;box-sizing:border-box;background:var(--navy)}
+  #pos:not([hidden]){display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start}
+}
