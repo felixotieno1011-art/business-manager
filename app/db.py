@@ -11,7 +11,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./app.db"
 
 settings = Settings()
-engine = create_engine(settings.database_url)
+url = settings.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+engine = create_engine(url, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 def new_id():

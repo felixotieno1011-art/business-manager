@@ -1,7 +1,7 @@
 import os, tempfile
 
 os.environ["SECRET_KEY"] = "t" * 50
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tempfile.mkdtemp()}/test.db"
 
 import pytest
 from fastapi.testclient import TestClient

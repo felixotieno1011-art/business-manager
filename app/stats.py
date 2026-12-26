@@ -8,7 +8,7 @@ from .db import Base, User, get_db, new_id
 from .reports import Expense, Return, refunds_by_method
 from .sales import Sale, SaleItem, paid_by_method
 from .security import current_user, now
-from .shops import Product, Strict, check_shop
+from .shops import Product, Shop, Strict, check_shop
 
 class CashOut(Base):
     __tablename__ = "cash_out"
@@ -69,6 +69,7 @@ def cash(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
 @router.post("/shops/{shop_id}/cash-out", status_code=201)
 def cash_out(shop_id: str, body: CashIn, user=Depends(current_user), db=Depends(get_db)):
     manage(db, user, shop_id)
+    db.execute(select(Shop.id).where(Shop.id == shop_id).with_for_update())
     if body.amount > cash_in_hand(db, shop_id):
         raise HTTPException(400, "Not that much cash in the shop")
     db.add(CashOut(shop_id=shop_id, taken_by=user.id, **body.model_dump()))

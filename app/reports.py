@@ -114,6 +114,7 @@ def approve(return_id: str, damaged: bool = False, method: Literal["cash", "mpes
         raise HTTPException(404, "Return not found")
     sale = db.get(Sale, r.sale_id)
     check_shop(db, user, sale.shop_id)
+    db.execute(select(Sale.id).where(Sale.id == sale.id).with_for_update())
     done = db.execute(update(Return).where(Return.id == r.id, Return.status == "pending")
                       .values(status="approved", approved_by=user.id, approved_at=now(), damaged=damaged))
     if done.rowcount != 1:
