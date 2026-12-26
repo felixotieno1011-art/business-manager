@@ -1,4 +1,5 @@
 from datetime import date, datetime, time, timedelta
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
 from sqlalchemy import ForeignKey, String, func, select, update
@@ -20,6 +21,24 @@ class Return(Base):
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     approved_at: Mapped[datetime | None]
     damaged: Mapped[bool] = mapped_column(default=False)
+
+class RefundMethod(Base):
+    __tablename__ = "refund_methods"
+    return_id: Mapped[str] = mapped_column(ForeignKey("returns.id"), primary_key=True)
+    method: Mapped[str] = mapped_column(String(10))
+
+def refunds_by_method(db, *where):
+    totals = dict.fromkeys(["cash", "mpesa", "card", "bank"], 0)
+    rows = db.execute(select(Sale.payment, RefundMethod.method, SaleItem.price * Return.quantity)
+                      .select_from(Return)
+                      .join(Sale, Sale.id == Return.sale_id)
+                      .join(SaleItem, (SaleItem.sale_id == Return.sale_id)
+                            & (SaleItem.product_id == Return.product_id))
+                      .outerjoin(RefundMethod, RefundMethod.return_id == Return.id)
+                      .where(Return.status == "approved", *where))
+    for paid, method, amount in rows:
+        totals[method or ("cash" if paid == "split" else paid)] += amount
+    return totals
 
 class Expense(Base):
     __tablename__ = "expenses"
@@ -88,7 +107,7 @@ def list_returns(shop_id: str, user=Depends(current_user), db=Depends(get_db)):
             for r in db.scalars(q)]
 
 @router.post("/returns/{return_id}/approve")
-def approve(return_id: str, damaged: bool = False, user=Depends(current_user), db=Depends(get_db)):
+def approve(return_id: str, damaged: bool = False, method: Literal["cash", "mpesa", "card", "bank"] = "cash", user=Depends(current_user), db=Depends(get_db)):
     not_seller(user)
     r = db.get(Return, return_id)
     if not r:
@@ -99,6 +118,7 @@ def approve(return_id: str, damaged: bool = False, user=Depends(current_user), d
                       .values(status="approved", approved_by=user.id, approved_at=now(), damaged=damaged))
     if done.rowcount != 1:
         raise HTTPException(409, "Already approved")
+    db.add(RefundMethod(return_id=r.id, method=method))
     item = db.get(SaleItem, (r.sale_id, r.product_id))
     if returned(db, r.sale_id, r.product_id) > item.quantity:
         raise HTTPException(400, "More than was sold")
@@ -159,6 +179,8 @@ def report(shop_id: str, day: date | None = None,
         Expense.shop_id == shop_id, Expense.created_at >= start, Expense.created_at < end,
         Expense.status == "approved"))
     return {"date": str(day), **paid, "refunds": refunds,
+            "refunds_by_method": refunds_by_method(
+                db, Sale.shop_id == shop_id, Return.approved_at >= start, Return.approved_at < end),
             "net_sales": takings - refunds, "cost_of_goods": cost,
             "expenses": expenses, "profit": takings - refunds - cost - expenses,
             "items_without_cost": sum(1 for _, i in sold if i.cost == 0)}

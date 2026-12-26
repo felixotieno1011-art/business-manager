@@ -5,7 +5,7 @@ from pydantic import Field
 from sqlalchemy import ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, User, get_db, new_id
-from .reports import Expense, Return
+from .reports import Expense, Return, refunds_by_method
 from .sales import Sale, SaleItem, paid_by_method
 from .security import current_user, now
 from .shops import Product, Strict, check_shop
@@ -57,13 +57,7 @@ def cash_in_hand(db, shop_id):
     def total(column, *where):
         return db.scalar(select(func.coalesce(func.sum(column), 0)).where(*where))
     sold = paid_by_method(db, Sale.shop_id == shop_id)["cash"]
-    refunds = db.scalar(select(func.coalesce(func.sum(SaleItem.price * Return.quantity), 0))
-                        .select_from(Return)
-                        .join(Sale, Sale.id == Return.sale_id)
-                        .join(SaleItem, (SaleItem.sale_id == Return.sale_id)
-                              & (SaleItem.product_id == Return.product_id))
-                        .where(Sale.shop_id == shop_id, Sale.payment.in_(["cash", "split"]),
-                               Return.status == "approved"))
+    refunds = refunds_by_method(db, Sale.shop_id == shop_id)["cash"]
     return (sold - refunds - total(Expense.amount, Expense.shop_id == shop_id, Expense.status == "approved")
             - total(CashOut.amount, CashOut.shop_id == shop_id))
 

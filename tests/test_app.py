@@ -139,3 +139,15 @@ def test_product_group(client, world):
     assert client.put(url, json=body, headers=world["manager"]).status_code == 403
     assert client.put(url, json=body, headers=world["boss"]).status_code == 200
     assert client.get("/catalog", headers=world["seller"]).json()[0]["group"] == "Sugar"
+
+def test_refund_method(client, world):
+    sale = sell(client, world).json()
+    body = {"sale_id": sale["id"], "product_id": world["item"], "quantity": 1, "reason": "Wrong item"}
+    rid = client.post("/returns", json=body, headers=world["seller"]).json()["id"]
+    url = f"/returns/{rid}/approve"
+    assert client.post(f"{url}?method=gold", headers=world["manager"]).status_code == 422
+    assert client.post(f"{url}?method=mpesa", headers=world["manager"]).status_code == 200
+    base = f"/shops/{world['one']}"
+    assert client.get(f"{base}/cash", headers=world["boss"]).json()["cash_in_hand"] == 400
+    r = client.get(f"{base}/report", headers=world["boss"]).json()
+    assert r["refunds_by_method"]["mpesa"] == 200

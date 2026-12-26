@@ -23,7 +23,11 @@ async function loadApprovals() {
   } catch (e) { $("msg").textContent = e.message; }
 }
 async function decide(path) {
-  if (!confirm(path.endsWith("reject") ? "Reject?" : "Approve?")) return;
+  if (path.startsWith("/returns/") && path.includes("/approve")) {
+    const method = askRefund();
+    if (!method) return;
+    path += (path.includes("?") ? "&" : "?") + "method=" + method;
+  } else if (!confirm(path.endsWith("reject") ? "Reject?" : "Approve?")) return;
   try { await api(path, null, true, "POST"); } catch (e) { alert(e.message); }
   await loadApprovals();
 }

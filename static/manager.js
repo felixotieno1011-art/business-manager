@@ -18,7 +18,8 @@ async function showManager() {
     $("mgrHome").hidden = false;
     $("mgrShop").textContent = "👔 " + shop.name;
     $("report").replaceChildren(...[["Net sales", r.net_sales], ["Cash sales", r.cash],
-      ["M-Pesa", r.mpesa], ["Refunds", r.refunds], ["Expenses", r.expenses],
+      ["M-Pesa", r.mpesa], ["Refunds", r.refunds],
+      ...Object.entries(r.refunds_by_method).map(([m, v]) => ["Refunded by " + m, v]), ["Expenses", r.expenses],
       ["Profit", r.profit], ["Cash in shop", cash.cash_in_hand]]
       .map(([label, value]) => row(`${label}: KES ${value}`)));
     const waiting = returns.filter(x => x.status === "pending");
@@ -43,9 +44,10 @@ async function showManager() {
 }
 
 async function approve(id, damaged) {
-  if (!confirm(damaged ? "Approve as damaged?" : "Approve and put back in stock?")) return;
+  const method = askRefund();
+  if (!method) return;
   $("msg").textContent = "";
-  try { await api(`/returns/${id}/approve?damaged=${damaged}`, {}); }
+  try { await api(`/returns/${id}/approve?damaged=${damaged}&method=${method}`, {}); }
   catch (e) { $("msg").textContent = e.message; }
   await showManager();
 }
@@ -88,3 +90,12 @@ function openPanel(name) {
 document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openPanel(b.dataset.open));
 $("mgrHome").onclick = async () => { openPanel("home"); await showManager(); };
 $("mgrTheme").onclick = () => document.body.classList.toggle("dark");
+
+function askRefund() {
+  const answer = prompt("How was the money returned? Type cash, mpesa, card or bank");
+  if (answer === null) return null;
+  const method = answer.toLowerCase().replace(/[^a-z]/g, "");
+  if (["cash", "mpesa", "card", "bank"].includes(method)) return method;
+  alert("Type cash, mpesa, card or bank");
+  return null;
+}
