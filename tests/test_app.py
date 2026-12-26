@@ -151,3 +151,9 @@ def test_refund_method(client, world):
     assert client.get(f"{base}/cash", headers=world["boss"]).json()["cash_in_hand"] == 400
     r = client.get(f"{base}/report", headers=world["boss"]).json()
     assert r["refunds_by_method"]["mpesa"] == 200
+
+def test_no_request_for_removed_product(client, world):
+    client.post(f"/products/{world['item']}/remove", headers=world["boss"])
+    r = client.post(f"/shops/{world['one']}/requests",
+                    json={"product_id": world["item"], "quantity": 5}, headers=world["seller"])
+    assert r.status_code == 400

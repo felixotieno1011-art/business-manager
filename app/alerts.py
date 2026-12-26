@@ -89,6 +89,8 @@ def clear(expiry_id: str, user=Depends(current_user), db=Depends(get_db)):
 def ask_stock(shop_id: str, body: RequestIn, user=Depends(current_user), db=Depends(get_db)):
     check_shop(db, user, shop_id)
     product_or_404(db, body.product_id)
+    if db.get(RemovedProduct, body.product_id):
+        raise HTTPException(400, "Product was removed")
     r = StockRequest(shop_id=shop_id, requested_by=user.id, **body.model_dump())
     db.add(r)
     db.commit()
