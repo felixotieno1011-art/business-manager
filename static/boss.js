@@ -41,8 +41,14 @@ async function act(work, question) {
   try { await work(); await showBoss(); alert("Done"); }
   catch (e) { $("msg").textContent = e.message; alert(e.message); }
 }
-$("sAdd").onclick = () => act(() => api("/staff",
-  {username: $("sName").value.trim(), password: $("sPass").value, role: $("sRole").value}));
+$("sAdd").onclick = () => act(async () => {
+  const shopId = $("aShop").value;
+  if (!shopId) throw new Error("Add a shop first");
+  const user = await api("/staff",
+    {username: $("sName").value.trim(), password: $("sPass").value, role: $("sRole").value});
+  await api(`/shops/${shopId}/staff/${user.id}`, null, true, "PUT");
+  $("sName").value = $("sPass").value = "";
+});
 $("pAdd").onclick = () => act(() => api("/products",
   {name: $("pName").value.trim(), price: Number($("pPrice").value), cost: Number($("pCost").value)}));
 $("kAdd").onclick = () => act(() => api(`/shops/${$("kShop").value}/stock`,
