@@ -175,3 +175,6 @@ Base.metadata.create_all(engine)
 from .recovery import router as recovery_router
 app.include_router(recovery_router)
 Base.metadata.create_all(engine)
+
+from .setup import router as setup_router
+app.include_router(setup_router)

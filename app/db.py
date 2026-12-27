@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env")
     secret_key: str = Field(min_length=43)
     database_url: str = "sqlite:///./app.db"
+    setup_code: str = ""
 
 settings = Settings()
 url = settings.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
