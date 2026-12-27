@@ -90,7 +90,10 @@ def request_return(body: ReturnIn, user=Depends(current_user), db=Depends(get_db
         raise HTTPException(404, "Sale not found")
     check_shop(db, user, sale.shop_id)
     item = db.get(SaleItem, (body.sale_id, body.product_id))
-    if not item or body.quantity > item.quantity - returned(db, sale.id, item.product_id):
+    claimed = db.scalar(select(func.coalesce(func.sum(Return.quantity), 0)).where(
+        Return.sale_id == body.sale_id, Return.product_id == body.product_id,
+        Return.status.in_(["pending", "approved"])))
+    if not item or body.quantity > item.quantity - claimed:
         raise HTTPException(400, "More than was sold")
     r = Return(**body.model_dump(), requested_by=user.id)
     db.add(r)

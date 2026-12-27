@@ -33,12 +33,12 @@ def test_returns_and_money(client, world):
     w = world
     sale = sell(client, w).json()
     body = {"sale_id": sale["id"], "product_id": w["item"], "quantity": 2, "reason": "Damaged"}
-    ids = [client.post("/returns", json=body, headers=w["seller"]).json()["id"] for _ in range(2)]
+    ids = [client.post("/returns", json=body, headers=w["seller"]).json()["id"]]
+    assert client.post("/returns", json=body, headers=w["seller"]).status_code == 400
     url = f"/returns/{ids[0]}/approve"
     assert client.post(url, headers=w["seller"]).status_code == 403
     assert client.post(url, headers=w["manager"]).status_code == 200
     assert client.post(url, headers=w["manager"]).status_code == 409
-    assert client.post(f"/returns/{ids[1]}/approve", headers=w["manager"]).status_code == 400
     assert stock(client, w) == 10
     report = client.get(f"/shops/{w['one']}/report", headers=w["boss"]).json()
     assert (report["net_sales"], report["profit"]) == (0, 0)
