@@ -71,3 +71,8 @@ const cartStart = $("suggest");
 while ($("pos").firstChild && $("pos").firstChild !== cartStart) left.append($("pos").firstChild);
 while ($("pos").firstChild) right.append($("pos").firstChild);
 $("pos").append(left, right);
+
+// show 2FA box only when the server asks for it
+new MutationObserver(() => {
+  if ($("msg").textContent.includes("authenticator")) $("code").hidden = false;
+}).observe($("msg"), {childList: true});

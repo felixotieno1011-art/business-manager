@@ -29,3 +29,7 @@ dialog{background:var(--card);color:var(--text);border:1px solid var(--line);bor
   body.signed nav{right:auto;margin:0;width:230px;height:170px;flex-direction:column;box-sizing:border-box;background:var(--navy)}
   #pos:not([hidden]){display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start}
 }
+/* login tidy */
+#login label.field{text-align:left}
+#user::placeholder,#pass::placeholder{color:transparent}
+#suOpen{background:none;color:var(--blue);margin-top:12px}
