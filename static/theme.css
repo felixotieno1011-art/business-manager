@@ -33,3 +33,7 @@ dialog{background:var(--card);color:var(--text);border:1px solid var(--line);bor
 #login label.field{text-align:left}
 #user::placeholder,#pass::placeholder{color:transparent}
 #suOpen{background:none;color:var(--blue);margin-top:12px}
+/* menu groups */
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sub button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:24px 8px}
+.badge{display:inline-block;margin-left:6px;background:#dc2626;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px}
