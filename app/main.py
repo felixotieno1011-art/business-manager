@@ -178,3 +178,12 @@ Base.metadata.create_all(engine)
 
 from .setup import router as setup_router
 app.include_router(setup_router)
+
+import os
+
+@app.middleware("http")
+async def real_ip(request: Request, call_next):
+    address = request.headers.get("cf-connecting-ip")
+    if os.getenv("RENDER") and address:
+        request.scope["client"] = (address, 0)
+    return await call_next(request)
