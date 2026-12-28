@@ -173,3 +173,9 @@ async def real_ip(request: Request, call_next):
     if os.getenv("RENDER") and address:
         request.scope["client"] = (address, 0)
     return await call_next(request)
+
+from fastapi.responses import RedirectResponse
+
+@app.get("/", include_in_schema=False)
+def home_page():
+    return RedirectResponse("/app/")
