@@ -35,7 +35,7 @@ def public(u):
 @app.post("/auth/login")
 def login(body: Login, request: Request, db=Depends(get_db)):
     name = body.username.lower()
-    keys = {f"p:{name}:{request.client.host}": 5, f"u:{name}": 20}
+    keys = {f"p:{name}:{request.client.host}": 5, f"u:{name}": 100}
     if any(locked(db, key, limit) for key, limit in keys.items()):
         raise HTTPException(429, "Too many attempts. Wait 5 minutes.")
     user = db.scalar(select(User).where(User.username == name))

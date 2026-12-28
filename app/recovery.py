@@ -42,7 +42,7 @@ def new_codes(body: PasswordIn, boss=Depends(boss_only), db=Depends(get_db)):
 @router.post("/recover")
 def recover(body: RecoverIn, request: Request, db=Depends(get_db)):
     name = body.username.strip().lower()
-    keys = {f"r:{request.client.host}": 5, f"ru:{name}": 20}
+    keys = {f"r:{request.client.host}": 5, f"ru:{name}": 100}
     if any(locked(db, k, n) for k, n in keys.items()):
         raise HTTPException(429, "Too many attempts. Wait 5 minutes.")
     user = db.scalar(select(User).where(User.username == name, User.role == "boss"))
