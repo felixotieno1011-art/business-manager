@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
-from sqlalchemy import ForeignKey, String, select
+from sqlalchemy import ForeignKey, String, select, update
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, get_db, new_id
 from .people import get_settings
@@ -60,6 +60,8 @@ def add_expiry(shop_id: str, body: ExpiryIn, user=Depends(current_user), db=Depe
     not_seller(user)
     check_shop(db, user, shop_id)
     product_or_404(db, body.product_id)
+    if body.expires_on < (now() + timedelta(hours=3)).date():
+        raise HTTPException(400, "That date has already passed")
     e = Expiry(shop_id=shop_id, **body.model_dump())
     db.add(e)
     db.commit()
@@ -113,8 +115,15 @@ def decide(request_id: str, status: Literal["done", "rejected"],
     if not r:
         raise HTTPException(404, "Request not found")
     check_shop(db, user, r.shop_id)
-    if r.status != "pending":
+    done = db.execute(update(StockRequest).where(
+        StockRequest.id == r.id, StockRequest.status == "pending").values(status=status))
+    if done.rowcount != 1:
         raise HTTPException(409, "Already decided")
-    r.status = status
+    if status == "done":
+        added = db.execute(update(Stock).where(
+            Stock.shop_id == r.shop_id, Stock.product_id == r.product_id
+        ).values(quantity=Stock.quantity + r.quantity))
+        if added.rowcount != 1:
+            db.add(Stock(shop_id=r.shop_id, product_id=r.product_id, quantity=r.quantity))
     db.commit()
     return {"status": status}

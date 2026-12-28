@@ -18,7 +18,7 @@ const loaders = {
     const products = await api("/products");
     $("rqItem").replaceChildren(...products.map(p => new Option(p.name, p.id)));
     const list = await api(`/shops/${shop.id}/requests`);
-    const decide = (r, s) => () => run(async () => { await post(`/requests/${r.id}/${s}`); await loaders.requests(); });
+    const decide = (r, s) => () => run(async () => { if (s === "done" && !confirm(`Add ${r.quantity} to stock now? Only if it has arrived and you have not added it already.`)) return; await post(`/requests/${r.id}/${s}`); await loaders.requests(); });
     $("rqList").replaceChildren(...list.map(r => r.status === "pending"
       ? row(`${r.name} × ${r.quantity}`, button("Done", decide(r, "done")), button("Reject", decide(r, "rejected")))
       : row(`${r.name} × ${r.quantity} · ${r.status}`)));

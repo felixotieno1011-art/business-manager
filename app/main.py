@@ -130,8 +130,8 @@ def save_activity(user_id, action):
 async def log_activity(request: Request, call_next):
     response = await call_next(request)
     user_id = getattr(request.state, "user_id", None)
-    if user_id and request.method != "GET" and response.status_code < 400:
-        await run_in_threadpool(save_activity, user_id, f"{request.method} {request.url.path}")
+    if user_id and request.method != "GET" and (response.status_code < 400 or response.status_code == 403):
+        await run_in_threadpool(save_activity, user_id, f"{request.method} {request.url.path}" + (" BLOCKED" if response.status_code == 403 else ""))
     return response
 
 from .receipts import router as receipts_router

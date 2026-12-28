@@ -157,3 +157,17 @@ def test_no_request_for_removed_product(client, world):
     r = client.post(f"/shops/{world['one']}/requests",
                     json={"product_id": world["item"], "quantity": 5}, headers=world["seller"])
     assert r.status_code == 400
+
+def test_request_done_adds_stock_once(client, world):
+    base = f"/shops/{world['one']}"
+    rid = client.post(f"{base}/requests", json={"product_id": world["item"], "quantity": 5},
+                      headers=world["seller"]).json()["id"]
+    url = f"/requests/{rid}/done"
+    assert client.post(url, headers=world["manager"]).status_code == 200
+    assert client.post(url, headers=world["manager"]).status_code == 409
+    assert stock(client, world) == 15
+
+def test_past_expiry_rejected(client, world):
+    r = client.post(f"/shops/{world['one']}/expiry", headers=world["manager"],
+                    json={"product_id": world["item"], "expires_on": "2020-01-01"})
+    assert r.status_code == 400
