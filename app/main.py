@@ -10,7 +10,6 @@ from .db import Base, RefreshToken, User, engine, get_db
 from .security import (boss_only, check_password, current_user, digest,
                        issue_tokens, now, ph, revoke)
 
-Base.metadata.create_all(engine)
 app = FastAPI(title="Business Manager")
 
 class Strict(BaseModel):
@@ -105,21 +104,17 @@ def deactivate(user_id: str, boss=Depends(boss_only), db=Depends(get_db)):
 
 from .shops import router as shops_router
 app.include_router(shops_router)
-Base.metadata.create_all(engine)
 
 from .sales import router as sales_router
 app.include_router(sales_router)
-Base.metadata.create_all(engine)
 
 from .reports import router as reports_router
 app.include_router(reports_router)
-Base.metadata.create_all(engine)
 
 from starlette.concurrency import run_in_threadpool
 from .db import SessionLocal
 from .extras import Activity, router as extras_router
 app.include_router(extras_router)
-Base.metadata.create_all(engine)
 
 def save_activity(user_id, action):
     with SessionLocal() as db:
@@ -139,29 +134,22 @@ app.include_router(receipts_router)
 
 from .catalog import router as catalog_router
 app.include_router(catalog_router)
-Base.metadata.create_all(engine)
 
 from .catalog import router as catalog_router
-Base.metadata.create_all(engine)
 
 from .alerts import router as alerts_router
 app.include_router(alerts_router)
-Base.metadata.create_all(engine)
 
 from .alerts import router as alerts_router
-Base.metadata.create_all(engine)
 
 from .stats import router as stats_router
 app.include_router(stats_router)
-Base.metadata.create_all(engine)
 
 from .notices import router as notices_router
 app.include_router(notices_router)
-Base.metadata.create_all(engine)
 
 from .people import router as people_router
 app.include_router(people_router)
-Base.metadata.create_all(engine)
 
 app.include_router(two_factor_router)
 
@@ -170,11 +158,9 @@ app.mount("/app", StaticFiles(directory="static", html=True), name="screens")
 
 from .editing import router as edit_router
 app.include_router(edit_router)
-Base.metadata.create_all(engine)
 
 from .recovery import router as recovery_router
 app.include_router(recovery_router)
-Base.metadata.create_all(engine)
 
 from .setup import router as setup_router
 app.include_router(setup_router)

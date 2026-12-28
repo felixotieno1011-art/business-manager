@@ -6,3 +6,4 @@ pyjwt
 argon2-cffi
 cryptography
 psycopg[binary]
+alembic
